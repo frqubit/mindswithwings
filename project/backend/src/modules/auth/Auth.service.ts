@@ -168,14 +168,15 @@ export class AuthService {
       const client = await this.clientRepository.findOneBy({ id: clientId });
       if (!client) return AuthProblem.cannot_auth_token();
 
-      client.user_account = randomUUID().toString();
+      if (!client.user_account) {
+        client.user_account = `masq_${client.id}`;
+        await this.clientRepository.save(client);
+      }
 
       token.user = {
         userid: client.id,
         username: client.user_account,
       };
-
-      await this.clientRepository.save(client);
     }
 
     const serialized = LatestAuthTokenVersion.ser(token);

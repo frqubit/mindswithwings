@@ -1,6 +1,7 @@
 import { ClientV1_1783099751854 } from "./migration/clientv1";
 import { ClientV2_1791308810854 } from "./migration/clientv2";
 import { ClientV3_1792809705000 } from "./migration/clientv3";
+import { ClientV4_1794758294000 } from "./migration/clientv4";
 import { MultipleStudentSessions_1779284722000 } from "./migration/multiple_student_sessions";
 import { SessionV2_1771530523898 } from "./migration/sessionv2";
 import { SessionV3_1774016734898 } from "./migration/sessionv3";
@@ -18,6 +19,7 @@ const MIGRATIONS = [
   ClientV1_1783099751854,
   ClientV2_1791308810854,
   ClientV3_1792809705000,
+  ClientV4_1794758294000,
 ];
 
 export default MIGRATIONS;
