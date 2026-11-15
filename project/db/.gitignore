@@ -5,6 +5,3 @@ build/
 tmp/
 temp/
 *.sql
-
-# batl.gitignore begin DO NOT MODIFY
-# batl.gitignore end DO NOT MODIFY
