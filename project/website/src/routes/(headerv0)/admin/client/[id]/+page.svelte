@@ -1,7 +1,12 @@
 <script lang="ts">
     import { send_cookie_fetch } from "$lib";
     import { SessionCompletion } from "$lib/backend/entities/Session.enum";
-    import { ClientFetcher } from "$lib/fetchers";
+    import DoubleClickConfirm from "$lib/components/input/DoubleClickConfirm.svelte";
+    import {
+        AuthFetcher,
+        ClientFetcher,
+        FetcherWithDefaultClientSettings,
+    } from "$lib/fetchers";
     import type { PageProps } from "./$types";
 
     let { data, params }: PageProps = $props();
@@ -58,6 +63,32 @@
             ) || 0
         );
     }
+
+    async function create_account_code() {
+        const fetcher = FetcherWithDefaultClientSettings(AuthFetcher);
+        const code = await fetcher.AdminGenerateClientSignupCode({
+            params: { id: data.client!.id },
+        });
+
+        if (typeof code === "object") {
+            console.error(code.message);
+        } else {
+            window.location.reload();
+        }
+    }
+
+    async function clear_account_connection() {
+        const fetcher = FetcherWithDefaultClientSettings(AuthFetcher);
+        const result = await fetcher.AdminClearClientAccount({
+            params: { id: data.client!.id },
+        });
+
+        if (result !== null) {
+            console.error(result.message);
+        } else {
+            window.location.reload();
+        }
+    }
 </script>
 
 {#if data.client && data.deposits}
@@ -83,9 +114,16 @@
         <div class="flex flex-row gap-x-6 ml-auto">
             {#if data.client.active}
                 {#if data.client?.user_account == null}
-                    <a href={`/admin/client/${params.id}/create_account`}>
-                        Create Account
-                    </a>
+                    <DoubleClickConfirm
+                        onclick={create_account_code}
+                        text="Create account code"
+                    />
+                {:else}
+                    <DoubleClickConfirm
+                        onclick={clear_account_connection}
+                        clicks={4}
+                        text="Clear account connection"
+                    />
                 {/if}
 
                 <a href={`/admin/client/${params.id}/merge`}>Merge</a>

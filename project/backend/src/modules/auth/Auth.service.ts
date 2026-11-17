@@ -28,6 +28,7 @@ import {
 import { DeFailure, SerdeT, SerFailure } from '@/src/utils/serde_utils';
 import crypto, { randomUUID } from 'node:crypto';
 import forge from 'node-forge';
+import { Error, gen_error } from '../Error';
 
 interface AuthTokenPayload {
   // Are we passing an auth code or a refresh token
@@ -454,6 +455,44 @@ export class AuthService {
     return pem_contents;
   }
 
+  private generateSignupCode() {
+    let output = (Math.floor(Math.random() * 9) + 1).toString(); // First digit should never be 0, looks better that way
+
+    for (let i = 0; i < 7; i++) {
+      output += Math.floor(Math.random() * 10).toString();
+    }
+
+    return output;
+  }
+
+  async adminGenerateClientSignupCode(
+    client_id: number,
+  ): Promise<string | Error> {
+    const client = await this.clientRepository.findOneBy({ id: client_id });
+    if (client == null) return gen_error('This client does not exist');
+    if (client.user_account)
+      return gen_error('This client already has a code or account');
+
+    const signup_code = this.generateSignupCode();
+
+    client.user_account = `code-${signup_code}`;
+    await this.clientRepository.save(client);
+
+    return client.user_account;
+  }
+
+  async adminClearClientAccount(client_id: number): Promise<Error | null> {
+    const client = await this.clientRepository.findOneBy({ id: client_id });
+    if (client == null) return gen_error('This client does not exist');
+    if (!client.user_account)
+      return gen_error('This client does not have an account value');
+
+    client.user_account = null;
+    await this.clientRepository.save(client);
+
+    return null;
+  }
+
   async createUserForClient(
     client_id: number,
     userEmail: string,
@@ -492,7 +531,7 @@ export class AuthService {
       const res = await this.cognitoIp_client.send(command);
 
       if (res.User) {
-        client.user_account = res.User.Username;
+        client.user_account = res.User.Username ?? null;
         await this.clientRepository.save(client);
         return res.User.Username!;
       } else {

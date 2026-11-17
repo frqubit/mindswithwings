@@ -1,6 +1,6 @@
 import { BuiltinSerdeType } from '../../utils/serde_utils';
 import { HandlerInfo } from '../../utils/handler_utils';
-import { Fetcher, FetcherGenerator } from '../../utils/fetcher_utils';
+import { FetcherGenerator } from '../../utils/fetcher_utils';
 import { SessionCompletion } from '../../entities/Session.enum';
 import { C_MYSELF } from '../../utils/constants';
 

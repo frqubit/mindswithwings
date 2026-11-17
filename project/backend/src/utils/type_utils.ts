@@ -60,8 +60,8 @@ export type OptionalIfUndefined<T> = {
   ? { [K in keyof O]: O[K] }
   : never;
 
-export type LastElement<T extends readonly unknown[]> = T extends readonly [
-  ...unknown[],
+export type LastElement<T extends readonly any[]> = T extends readonly [
+  ...any[],
   infer Last,
 ]
   ? Last

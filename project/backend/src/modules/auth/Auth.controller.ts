@@ -266,23 +266,6 @@ export class AuthController {
     });
   }
 
-  @Decorate(Handlers.CreateUserFromClient)
-  async createUserFromClient(
-    @Req() req: RawBodyRequest<Request>,
-    @Res() res: Response,
-  ): ControllerType<typeof Handlers.CreateUserFromClient> {
-    return await Handlers.CreateUserFromClient.ControllerCall(
-      req,
-      res,
-      async (data) => {
-        return this.authService.createUserForClient(
-          data.params.id,
-          data.body.email,
-        );
-      },
-    );
-  }
-
   @Decorate(Handlers.GetMyUserInfo)
   async getMyUserInfo(
     @Req() req: RawBodyRequest<Request>,
@@ -294,6 +277,36 @@ export class AuthController {
       async (_data) => {
         return await this.authService.getMyUserInfo(req);
       },
+    );
+  }
+
+  @Decorate(Handlers.AdminGenerateClientSignupCode)
+  async adminGenerateClientSignupCode(
+    @Req() req: RawBodyRequest<Request>,
+    @Res() res: Response,
+  ): ControllerType<typeof Handlers.AdminGenerateClientSignupCode> {
+    return await Handlers.AdminGenerateClientSignupCode.ControllerCall(
+      req,
+      res,
+      async (data) =>
+        execute_if_administrator(this.authService, req, res, async () => {
+          return this.authService.adminGenerateClientSignupCode(data.params.id);
+        }),
+    );
+  }
+
+  @Decorate(Handlers.AdminClearClientAccount)
+  async adminClearClientAccount(
+    @Req() req: RawBodyRequest<Request>,
+    @Res() res: Response,
+  ): ControllerType<typeof Handlers.AdminClearClientAccount> {
+    return await Handlers.AdminClearClientAccount.ControllerCall(
+      req,
+      res,
+      async (data) =>
+        execute_if_administrator(this.authService, req, res, async () =>
+          this.authService.adminClearClientAccount(data.params.id),
+        ),
     );
   }
 }

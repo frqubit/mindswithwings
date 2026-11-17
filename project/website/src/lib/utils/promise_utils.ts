@@ -3,16 +3,20 @@ import { browser } from "$app/environment";
 export class NotOnClient {}
 
 export class ClientPromise<P extends Promise<any>> {
-  private _promise: () => P;
+  private _promise_fn: () => P;
+  private _promise: P | undefined = undefined;
 
   constructor(promise: () => P) {
-    this._promise = promise;
+    this._promise_fn = promise;
   }
 
   async resolve(): Promise<Awaited<P> | NotOnClient> {
     if (!browser) return new NotOnClient();
 
-    return await this._promise();
+    const promise = this._promise ?? this._promise_fn();
+    this._promise = promise;
+
+    return await promise;
   }
 
   get resolver(): ReturnType<typeof this.resolve> {
@@ -20,7 +24,7 @@ export class ClientPromise<P extends Promise<any>> {
   }
 
   else(v: Awaited<P>): InfallibleClientPromise<P> {
-    return new InfallibleClientPromise(this._promise, v);
+    return new InfallibleClientPromise(this._promise_fn, v);
   }
 }
 
@@ -33,9 +37,9 @@ class InfallibleClientPromise<P extends Promise<any>> extends ClientPromise<P> {
     this.else_ = else_;
   }
 
-  override resolve(): Promise<Awaited<P>> {
+  override async resolve(): Promise<Awaited<P>> {
     try {
-      const original = super.resolve();
+      const original = await super.resolve();
       return original instanceof NotOnClient ? this.else_ : original;
     } catch (e) {
       console.error(`InfallibleClientPromise error log\n\n${e}`);

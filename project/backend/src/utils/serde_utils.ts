@@ -231,13 +231,13 @@ function gen_builtin_serde_type() {
     enum: <E extends Record<string, string>>(en: E) => {
       return gen_serde<E[keyof E]>(
         (v) => {
-          if (Object.values(en).indexOf(v) != -1) return `en${v}`;
+          if (Object.values(en).indexOf(v) != -1) return `enT${v}`;
 
           return new SerFailure(`${v} is not in enum`);
         },
         (v) => {
-          if (v.startsWith('en')) {
-            return v.slice(2) as E[keyof E];
+          if (v.startsWith('enT')) {
+            return v.slice(3) as E[keyof E];
           } else {
             return new DeFailure(`${v} is not an enum`);
           }

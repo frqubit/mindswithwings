@@ -6,13 +6,18 @@ import { LatestVersion as LatestUserInfoVersion } from '../../webdata/user_info'
 export const PATH = 'auth';
 
 export const Handlers = {
-  CreateUserFromClient: new HandlerInfo({
-    dev_key: 'create_user_from_client',
-    call_variant: BuiltinSerdeType.object({
-      email: BuiltinSerdeType.string,
-    }),
+  AdminGenerateClientSignupCode: new HandlerInfo({
+    dev_key: 'admin_generate_client_signup_code',
+    call_variant: 'PATCH',
     params: { id: BuiltinSerdeType.number },
-    output: BuiltinSerdeType.nullable(BuiltinSerdeType.string),
+    output: BuiltinSerdeType.fallible(BuiltinSerdeType.string),
+  }),
+
+  AdminClearClientAccount: new HandlerInfo({
+    dev_key: 'admin_clear_client_account',
+    call_variant: 'DELETE',
+    params: { id: BuiltinSerdeType.number },
+    output: BuiltinSerdeType.nullable(BuiltinSerdeType.error),
   }),
 
   GetMyUserInfo: new HandlerInfo({
