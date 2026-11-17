@@ -10,7 +10,8 @@ import {
   Res,
   UnauthorizedException,
 } from '@nestjs/common';
-import { AuthService, Tokens } from './Auth.service';
+import { AuthService } from './Auth.service';
+import { AwsCognitoService, type Tokens } from './AwsCognito.service';
 import type { Request, Response } from 'express';
 import { DEV, E2E, WEBSITE_URI } from '@/src/config';
 import dayjs from 'dayjs';
@@ -18,17 +19,17 @@ import Handlers from './Auth.handlers';
 import { Decorate } from '@/src/utils/controller_utils';
 import { type ControllerType } from '@/src/utils/handler_utils';
 import { AuthProblem, execute_if_administrator } from '@/src/utils/auth_utils';
-import {
-  AnyVersion as AnyAuthTokenVersion,
-  LatestVersion as LatestAuthTokenVersion,
-} from '@/src/webdata/auth_token';
+import { AnyVersion as AnyAuthTokenVersion } from '@/src/webdata/auth_token';
 import { SerFailure } from '@/src/utils/serde_utils';
 
 @Controller('auth')
 export class AuthController {
   private logger: Logger = new Logger('AuthController');
 
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly awsCognitoService: AwsCognitoService,
+  ) {}
 
   @Get('version')
   getVersion() {
@@ -107,7 +108,13 @@ export class AuthController {
   ) {
     let tokens: Tokens | null = null;
     try {
-      tokens = await this.authService.getTokensFromCode(code);
+      const result = await this.awsCognitoService.getTokensFromCode(code);
+      if (result instanceof SerFailure)
+        throw new Error(
+          'Illogical development failure to serialize tokens when code',
+        );
+
+      tokens = result;
     } catch (e) {
       console.error(e);
       throw new HttpException(e as Error, HttpStatus.INTERNAL_SERVER_ERROR);
@@ -115,7 +122,7 @@ export class AuthController {
 
     if (
       tokens &&
-      tokens.access_token &&
+      // tokens.access_token &&
       tokens.id_token &&
       !('error' in tokens)
     ) {
@@ -141,7 +148,7 @@ export class AuthController {
         });
       }
 
-      const parsed_id = await this.authService.idVerifier.verify(
+      const parsed_id = await this.awsCognitoService.verifyUserIdentity(
         tokens.id_token,
       );
       const authtoken = await this.authService.createAuthToken(parsed_id);
@@ -180,7 +187,15 @@ export class AuthController {
 
     let tokens: Tokens | null = null;
     try {
-      tokens = await this.authService.getTokensFromRefreshToken(refresh_token);
+      const result =
+        await this.awsCognitoService.getTokensFromRefreshToken(refresh_token);
+
+      if (result instanceof SerFailure)
+        throw new Error(
+          'Illogical development failure to serialize tokens when code',
+        );
+
+      tokens = result;
     } catch (e) {
       console.error(e);
       throw new HttpException(e as Error, HttpStatus.INTERNAL_SERVER_ERROR);
@@ -205,7 +220,7 @@ export class AuthController {
         domain: DEV ? undefined : '.mindswithwings.com',
       });
 
-      const parsed_id = await this.authService.idVerifier.verify(
+      const parsed_id = await this.awsCognitoService.verifyUserIdentity(
         tokens.id_token,
       );
       const authtoken = await this.authService.createAuthToken(parsed_id);

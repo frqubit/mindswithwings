@@ -206,6 +206,44 @@ function gen_builtin_serde_type() {
         },
       );
     },
+    map: <T extends Serde<any>>(t: T) => {
+      return gen_serde<Record<string, SerdeT<T>>>(
+        (v) => {
+          if (typeof v !== 'object') {
+            return new SerFailure('not a map');
+          }
+
+          const output: [string, string][] = [];
+          for (const [k, kv] of Object.entries(v)) {
+            const serialized = t.ser(kv);
+            if (serialized instanceof SerFailure)
+              return new SerFailure(
+                `not an expected map value: ${serialized.reason}`,
+              );
+
+            output.push([k, kv]);
+          }
+
+          return `{#}${JSON.stringify(output)}`;
+        },
+        (v) => {
+          if (!v.startsWith('{#}')) return new DeFailure(`not an object: ${v}`);
+
+          const parsed = JSON.parse(v.slice(3)) as [string, string][];
+          const entries: [string, SerdeT<T>][] = [];
+          for (const [k, kv] of parsed) {
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+            const res = t.de(kv);
+            if (res instanceof DeFailure)
+              return new DeFailure(`not an expected map value: ${res.reason}`);
+
+            entries.push([k, res]);
+          }
+
+          return Object.fromEntries(entries);
+        },
+      );
+    },
     a_or_b: <A extends Serde<any>, B extends Serde<any>>(a: A, b: B) => {
       return gen_serde<SerdeT<A> | SerdeT<B>>(
         (v) => {

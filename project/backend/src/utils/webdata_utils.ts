@@ -47,3 +47,8 @@ export class WebdataSchema<const T extends readonly MappedToSerde<any>[]> {
     return this._any_serde.de(v);
   }
 }
+
+export type WebdataSchemaT<T extends WebdataSchema<any>> =
+  T extends WebdataSchema<infer S>
+    ? SerdeT<MappedToSerdeVersionables<S>[number]>
+    : never;

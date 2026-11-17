@@ -1,71 +1,25 @@
-import { DEV, REDIRECT_URI } from '@/src/config';
 import { Client } from '@/src/entities/Client';
-import {
-  AdminCreateUserCommand,
-  CognitoIdentityProviderClient,
-} from '@aws-sdk/client-cognito-identity-provider';
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository, TypeOrmModule } from '@nestjs/typeorm';
-import { CognitoJwtVerifier } from 'aws-jwt-verify';
-import { CognitoJwtVerifierSingleUserPool } from 'aws-jwt-verify/cognito-verifier';
-import { Request, Response } from 'express';
+import { Request } from 'express';
 import { Repository } from 'typeorm';
 import { Module } from '@nestjs/common';
-import {
-  CognitoAccessTokenPayload,
-  CognitoIdTokenPayload,
-} from 'aws-jwt-verify/jwt-model';
 import { AuthProblem } from '@/src/utils/auth_utils';
-import {
-  LatestVersion as LatestUserInfoVersion,
-  LatestFormat as LatestUserInfoFormat,
-} from '@/src/webdata/user_info';
+import { LatestFormat as LatestUserInfoFormat } from '@/src/webdata/user_info';
 import {
   LatestVersion as LatestAuthTokenVersion,
   LatestFormat as LatestAuthTokenFormat,
   AnyVersion as AnyAuthTokenVersion,
 } from '@/src/webdata/auth_token';
 import { DeFailure, SerdeT, SerFailure } from '@/src/utils/serde_utils';
-import crypto, { randomUUID } from 'node:crypto';
 import forge from 'node-forge';
 import { Error, gen_error } from '../Error';
-
-interface AuthTokenPayload {
-  // Are we passing an auth code or a refresh token
-  grant_type: 'authorization_code';
-  client_id: string;
-  client_secret: string;
-  redirect_uri: string;
-  code: string;
-}
-
-interface RefreshTokenPayload {
-  grant_type: 'refresh_token';
-  client_id: string;
-  client_secret: string;
-  redirect_uri: string;
-  refresh_token: string;
-}
-
-export interface Tokens {
-  access_token: string;
-  id_token: string;
-  token_type: 'Bearer';
-  expires_in: number;
-  refresh_token?: string;
-}
-
-interface VerifierAccessToken {
-  userPoolId: string;
-  clientId: string;
-  tokenUse: 'access';
-}
-
-interface VerifierIdToken {
-  userPoolId: string;
-  clientId: string;
-  tokenUse: 'id';
-}
+import {
+  AwsCognitoService,
+  AwsCognitoServiceModule,
+  IdentityTokenPayload,
+} from './AwsCognito.service';
+import crypto from 'node:crypto';
 
 interface RsaKeys {
   public_key: forge.pki.PublicKey;
@@ -74,32 +28,14 @@ interface RsaKeys {
 
 @Injectable()
 export class AuthService {
-  public accessVerifier: CognitoJwtVerifierSingleUserPool<VerifierAccessToken>;
-  public idVerifier: CognitoJwtVerifierSingleUserPool<VerifierIdToken>;
-  private cognitoIp_client: CognitoIdentityProviderClient;
   private logger: Logger = new Logger('Auth');
   private rsa_keys: RsaKeys | null = null;
 
   constructor(
     @InjectRepository(Client)
     private clientRepository: Repository<Client>,
-  ) {
-    this.accessVerifier = CognitoJwtVerifier.create({
-      userPoolId: process.env.COGNITO_USER_POOL_ID,
-      clientId: process.env.COGNITO_CLIENT_ID,
-      tokenUse: 'access',
-    });
-
-    this.idVerifier = CognitoJwtVerifier.create({
-      userPoolId: process.env.COGNITO_USER_POOL_ID,
-      clientId: process.env.COGNITO_CLIENT_ID,
-      tokenUse: 'id',
-    });
-
-    this.cognitoIp_client = new CognitoIdentityProviderClient({
-      useDualstackEndpoint: true,
-    });
-  }
+    private readonly awsCognitoService: AwsCognitoService,
+  ) {}
 
   async getMyUserInfo(req: Request): Promise<LatestUserInfoFormat | null> {
     const authTkn = await this.getAuthToken(req);
@@ -198,28 +134,28 @@ export class AuthService {
   }
 
   async createAuthToken(
-    id: CognitoIdTokenPayload,
+    id: IdentityTokenPayload,
   ): Promise<LatestAuthTokenFormat | AuthProblem> {
-    this.logger.log(`Cognito username: ${id['cognito:username']}`);
-    this.logger.log(`Cognito username: ${id['cognito:username']}`);
+    this.logger.log(`Cognito username: ${id.username}`);
+    this.logger.log(`Cognito username: ${id.username}`);
 
     const client = await this.clientRepository.findOneBy({
-      user_account: id['cognito:username'],
+      user_account: id.username,
     });
 
     const token: LatestAuthTokenFormat = {
       user: client
         ? {
-            username: id['cognito:username'],
+            username: id.username,
             userid: client.id,
           }
         : null,
       groups: {
-        administrator: id['cognito:groups']?.includes('administrator') || false,
+        administrator: id.groups.includes('administrator') || false,
         masquerader: false,
       },
       created: new Date(),
-      expires: new Date(id.exp * 1000),
+      expires: id.exp,
       _check: '',
     };
 
@@ -301,123 +237,14 @@ export class AuthService {
       }
     }
 
-    const id = await this.getUserIdentity(req);
+    const id = await this.awsCognitoService.getUserIdentity(req);
     if (id instanceof AuthProblem) return id;
+    if (id instanceof SerFailure) {
+      this.logger.error('Failed to deserialize development token');
+      return AuthProblem.cannot_auth_token();
+    }
 
     return this.createAuthToken(id);
-  }
-
-  async getUserIdentity(
-    req: Request,
-  ): Promise<CognitoIdTokenPayload | AuthProblem> {
-    const id = req.cookies['TAUTHI'] as string | undefined;
-
-    if (id) {
-      try {
-        return await this.idVerifier.verify(id);
-      } catch {
-        this.logger.error('ID TOKEN EXPIRED');
-      }
-    }
-
-    const refresh = req.cookies['TAUTHR'] as string | undefined;
-    if (refresh) {
-      return AuthProblem.tokens_expired();
-    } else {
-      return AuthProblem.not_signed_in();
-    }
-  }
-
-  async getUserAccess(
-    req: Request,
-  ): Promise<CognitoAccessTokenPayload | AuthProblem> {
-    const access = req.cookies['TAUTHA'] as string | undefined;
-
-    if (access) {
-      try {
-        return await this.accessVerifier.verify(access);
-      } catch {
-        this.logger.error('ACCESS TOKEN EXPIRED');
-      }
-    }
-
-    const refresh = req.cookies['TAUTHR'] as string | undefined;
-    if (refresh) {
-      return AuthProblem.tokens_expired();
-    } else {
-      return AuthProblem.not_signed_in();
-    }
-  }
-
-  async getTokensFromCode(code: string): Promise<Tokens> {
-    const authHeader = btoa(
-      `${process.env.COGNITO_CLIENT_ID}:${process.env.COGNITO_CLIENT_SECRET}`,
-    );
-
-    const url = new URL('/oauth2/token', process.env.COGNITO_BASE_URI);
-
-    const bodyObj: AuthTokenPayload = {
-      grant_type: 'authorization_code',
-      client_id: process.env.COGNITO_CLIENT_ID,
-      client_secret: process.env.COGNITO_CLIENT_SECRET,
-      redirect_uri: REDIRECT_URI,
-      code,
-    };
-
-    const body = Object.entries(bodyObj)
-      .map(([k, v]) => `${k}=${v}`)
-      .join('&');
-
-    const response = await fetch(url.toString(), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        Authorization: `Basic ${authHeader}`,
-      },
-      body,
-    });
-
-    return (await response.json()) as Tokens;
-  }
-
-  async getTokensFromRefreshToken(refresh_token: string): Promise<Tokens> {
-    const authHeader = btoa(
-      `${process.env.COGNITO_CLIENT_ID}:${process.env.COGNITO_CLIENT_SECRET}`,
-    );
-
-    const url = new URL('/oauth2/token', process.env.COGNITO_BASE_URI);
-
-    const bodyObj: RefreshTokenPayload = {
-      grant_type: 'refresh_token',
-      client_id: process.env.COGNITO_CLIENT_ID,
-      client_secret: process.env.COGNITO_CLIENT_SECRET,
-      redirect_uri: REDIRECT_URI,
-      refresh_token,
-    };
-
-    const body = Object.entries(bodyObj)
-      .map(([k, v]) => `${k}=${v}`)
-      .join('&');
-
-    const resp = await fetch(url.toString(), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        Authorization: `Basic ${authHeader}`,
-      },
-      body,
-    });
-
-    return (await resp.json()) as Tokens;
-  }
-
-  async verifyAccessToken(access: string): Promise<boolean> {
-    try {
-      await this.accessVerifier.verify(access);
-      return true;
-    } catch {
-      return false;
-    }
   }
 
   private generateKeys(): RsaKeys {
@@ -512,41 +339,20 @@ export class AuthService {
       return null;
     }
 
-    this.logger.log('Created password and username');
+    const username =
+      await this.awsCognitoService.createUserFromEmail(userEmail);
 
-    const temporaryPassword =
-      'Pw!' + (Math.random() + 1).toString(36).substring(2);
-
-    const command = new AdminCreateUserCommand({
-      UserPoolId: process.env.COGNITO_USER_POOL_ID,
-      Username: userEmail,
-      TemporaryPassword: temporaryPassword,
-      UserAttributes: [{ Name: 'email', Value: userEmail }],
-      DesiredDeliveryMediums: ['EMAIL'],
-    });
-
-    this.logger.log('Created account: ' + temporaryPassword);
-
-    try {
-      const res = await this.cognitoIp_client.send(command);
-
-      if (res.User) {
-        client.user_account = res.User.Username ?? null;
-        await this.clientRepository.save(client);
-        return res.User.Username!;
-      } else {
-        Logger.log('HUH');
-        return null;
-      }
-    } catch (error) {
-      Logger.error(error);
-      return null;
+    if (username) {
+      client.user_account = username;
+      await this.clientRepository.save(client);
     }
+
+    return username;
   }
 }
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Client])],
+  imports: [TypeOrmModule.forFeature([Client]), AwsCognitoServiceModule],
   providers: [AuthService],
   exports: [AuthService],
 })
