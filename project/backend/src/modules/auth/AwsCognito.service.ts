@@ -19,6 +19,8 @@ import { CognitoJwtVerifier } from 'aws-jwt-verify';
 import { CognitoJwtVerifierSingleUserPool } from 'aws-jwt-verify/cognito-verifier';
 import { Request } from 'express';
 import { createHmac } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { writeFile } from 'node:fs/promises';
 
 interface AuthTokenPayload {
   // Are we passing an auth code or a refresh token
@@ -74,6 +76,11 @@ const LocalAwsCognitoData = new WebdataSchema([
   },
 ]);
 type LocalAwsCognitoData = WebdataSchemaT<typeof LocalAwsCognitoData>;
+const _EmptyLocalAwsCognitoData: LocalAwsCognitoData = {
+  userpass_pairs: {
+    admin: 'admin',
+  },
+};
 
 @Injectable()
 export class AwsCognitoService {
@@ -81,6 +88,9 @@ export class AwsCognitoService {
   public idVerifier: CognitoJwtVerifierSingleUserPool<VerifierIdToken>;
   private cognitoIp_client: CognitoIdentityProviderClient;
   private logger: Logger = new Logger('AwsCognito');
+
+  // Only on local development server
+  private localAwsCognitoData: LocalAwsCognitoData | null = null;
 
   constructor() {
     this.accessVerifier = CognitoJwtVerifier.create({
@@ -98,12 +108,41 @@ export class AwsCognitoService {
     this.cognitoIp_client = new CognitoIdentityProviderClient({
       useDualstackEndpoint: true,
     });
+
+    if (DEV) {
+      if (existsSync('awscognito.data')) {
+        const data = readFileSync('awscognito.data', 'utf-8');
+        const deres = LocalAwsCognitoData.deserialize(data);
+        if (deres instanceof DeFailure) {
+          this.localAwsCognitoData = _EmptyLocalAwsCognitoData;
+        } else {
+          this.localAwsCognitoData = deres;
+        }
+      } else {
+        this.localAwsCognitoData = _EmptyLocalAwsCognitoData;
+      }
+    }
+  }
+
+  private async saveLocalAwsCognitoData() {
+    if (!DEV)
+      throw new Error('Attempted to save local aws cognito data in prod');
+
+    if (this.localAwsCognitoData === null) return;
+
+    const serialized = LocalAwsCognitoData.serialize(this.localAwsCognitoData);
+    if (serialized instanceof SerFailure) {
+      this.logger.error(
+        'Cannot save local aws cognito data: ' + serialized.reason,
+      );
+      return;
+    }
+
+    await writeFile('awscognito.data', serialized, 'utf-8');
   }
 
   async verifyUserIdentity(id: string): Promise<IdentityTokenPayload> {
-    // THIS IS HERE BECAUSE OF AWS COGNITO STILL FULLY PRESENT
-    // REMOVE EXCLAMATION POINT ONCE LOCAL SIGN IN IS WORKING
-    if (!DEV) {
+    if (DEV) {
       // Deserialize directly
       const deserialized = IdentityTokenPayloadSerde.deserialize(id);
       if (deserialized instanceof DeFailure)
@@ -268,10 +307,35 @@ export class AwsCognitoService {
     return digest;
   }
 
+  public signInWithEmailDev(email: string, password: string): Tokens | null {
+    if (this.localAwsCognitoData?.userpass_pairs[email] != password) {
+      return null;
+    }
+
+    const exp = Date.now() + MS_IN.week * 5;
+    const id_token: IdentityTokenPayload = {
+      username: email,
+      groups: email == 'admin' ? ['administrator'] : [],
+      exp: new Date(exp),
+    };
+    const id_ser = IdentityTokenPayloadSerde.serialize(id_token);
+    if (id_ser instanceof SerFailure) return null;
+
+    return {
+      token_type: 'Bearer',
+      id_token: id_ser,
+      access_token: '',
+      refresh_token: '',
+      expires_in: exp,
+    };
+  }
+
   public async signInWithEmail(
     email: string,
     password: string,
   ): Promise<Tokens | null> {
+    if (DEV) return this.signInWithEmailDev(email, password);
+
     const command = new AdminInitiateAuthCommand({
       AuthFlow: AuthFlowType.ADMIN_USER_PASSWORD_AUTH,
       ClientId: process.env.COGNITO_CLIENT_ID,
