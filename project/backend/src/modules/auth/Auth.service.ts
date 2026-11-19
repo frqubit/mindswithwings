@@ -136,9 +136,6 @@ export class AuthService {
   async createAuthToken(
     id: IdentityTokenPayload,
   ): Promise<LatestAuthTokenFormat | AuthProblem> {
-    this.logger.log(`Cognito username: ${id.username}`);
-    this.logger.log(`Cognito username: ${id.username}`);
-
     const client = await this.clientRepository.findOneBy({
       user_account: id.username,
     });

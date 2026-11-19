@@ -3,7 +3,7 @@ import { DeFailure, Serde, SerdeT, SerFailure } from './serde_utils';
 import { OptionalIfUndefined } from './type_utils';
 import { Fetcher } from './fetcher_utils';
 import { type Request, type Response } from 'express';
-import { BACKEND_DOMAIN } from '../config';
+import { BACKEND_DOMAIN, DEV } from '../config';
 import { AuthProblem, AuthProblemCode } from './auth_utils';
 
 type CallVariant<I extends Serde<any> | undefined> =
@@ -23,6 +23,7 @@ interface ControllerCallData<
 > {
   params: P extends Params ? ParamsT<P> : undefined;
   body: I extends Serde<infer T> ? T : undefined;
+  utils: ControllerCallUtils;
 }
 
 export interface FetcherData<
@@ -119,10 +120,19 @@ export class HandlerInfo<
             ),
           ) as ParamsT<typeof this.params>);
 
+    const cookies: ControllerSetCookieInput[] = [];
+
+    const utils: ControllerCallUtils = {
+      SetCookie: (input) => {
+        cookies.push(input);
+      },
+    };
+
     if (this._input_type === undefined) {
       const result = await f({
         params,
         body: undefined,
+        utils,
       } as ControllerCallData<I, P>);
 
       if (result instanceof AuthProblem) {
@@ -140,16 +150,24 @@ export class HandlerInfo<
       if (serresp instanceof SerFailure)
         return res.status(500).send('Serialization failed: ' + serresp.reason);
 
-      return res
-        .status(200)
-        .setHeader('Content-Type', 'text/plain')
-        .send(Buffer.from(serresp));
+      const out = res.status(200).setHeader('Content-Type', 'text/plain');
+
+      for (const cookieData of cookies) {
+        out.cookie(cookieData.name, cookieData.value, {
+          expires: cookieData.expires,
+          path: '/',
+          domain: DEV ? undefined : '.mindswithwings.com',
+        });
+      }
+
+      return out.send(Buffer.from(serresp));
     } else {
       const rawBodyString = req.rawBody!.toString('utf8');
       const result = await f({
         params,
         // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         body: this._input_type.de(rawBodyString),
+        utils,
       } as ControllerCallData<I, P>);
 
       if (result instanceof AuthProblem) {
@@ -167,10 +185,17 @@ export class HandlerInfo<
       if (serresp instanceof SerFailure)
         return res.status(500).send('Serialization failed: ' + serresp.reason);
 
-      return res
-        .status(200)
-        .setHeader('Content-Type', 'text/plain')
-        .send(Buffer.from(serresp));
+      const out = res.status(200).setHeader('Content-Type', 'text/plain');
+
+      for (const cookieData of cookies) {
+        out.cookie(cookieData.name, cookieData.value, {
+          expires: cookieData.expires,
+          path: '/',
+          domain: DEV ? undefined : '.mindswithwings.com',
+        });
+      }
+
+      return out.send(Buffer.from(serresp));
     }
   }
 
@@ -306,3 +331,12 @@ export type FetcherOutput<
 
 type EnsureMethodBodyIsDefined<M extends Serde<any> | undefined> =
   M extends Serde<any> ? M : never;
+
+interface ControllerCallUtils {
+  SetCookie: (input: ControllerSetCookieInput) => void;
+}
+interface ControllerSetCookieInput {
+  name: string;
+  value: string;
+  expires: Date;
+}

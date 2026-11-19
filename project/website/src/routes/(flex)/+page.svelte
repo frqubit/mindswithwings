@@ -1,22 +1,28 @@
 <script>
     import { SIGNIN_URL } from "$lib";
+    import index_sideimg from "$lib/assets/index_sideimg.jpg";
+    import solidbook_iconsvg from "$lib/assets/icons/solid_book.svg";
+    import SignInForm from "$lib/components/forms/SignInForm.svelte";
 </script>
 
 <div
-    class="flex flex-col lg:flex-row justify-start items-start flex-1 self-stretch"
+    class="flex flex-col lg:flex-row justify-start items-start flex-1 self-stretch max-h-screen"
 >
-    <div class="flex-1 self-stretch bg-gray-500"></div>
+    <img
+        src={index_sideimg}
+        class="object-cover flex-1 self-stretch bg-gray-500"
+        alt="library front page"
+    />
     <div
         class="flex flex-col justify-center items-center flex-2 lg:flex-1 self-stretch"
     >
-        <h1 class="text-3xl sm:text-5xl text-center">
-            Check your child's<br />tutoring progress here
-        </h1>
+        <div class="flex flex-col justify-center items-center flex-1 w-fit">
+            <img alt="book icon" src={solidbook_iconsvg} class="w-32 h-32" />
+            <h1 class="text-3xl sm:text-5xl text-center mt-14 mb-12">
+                Check your child's<br />tutoring progress here
+            </h1>
 
-        <div class="flex flex-col justify-center items-center mt-28 gap-y-6">
-            <a class="text-xl sm:text-3xl" href={SIGNIN_URL}>Sign in</a>
-            <span class="text-sm md:text-base text-gray-500"> -or- </span>
-            <span class="text-xl sm:text-3xl">Register</span>
+            <SignInForm />
         </div>
     </div>
 </div>

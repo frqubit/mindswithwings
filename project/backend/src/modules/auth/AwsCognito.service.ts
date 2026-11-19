@@ -9,12 +9,16 @@ import { MS_IN } from '@/src/utils/session_utils';
 import { WebdataSchema, WebdataSchemaT } from '@/src/utils/webdata_utils';
 import {
   AdminCreateUserCommand,
+  AdminInitiateAuthCommand,
+  AuthFlowType,
   CognitoIdentityProviderClient,
+  InitiateAuthCommand,
 } from '@aws-sdk/client-cognito-identity-provider';
 import { Injectable, Logger, Module } from '@nestjs/common';
 import { CognitoJwtVerifier } from 'aws-jwt-verify';
 import { CognitoJwtVerifierSingleUserPool } from 'aws-jwt-verify/cognito-verifier';
 import { Request } from 'express';
+import { createHmac } from 'node:crypto';
 
 interface AuthTokenPayload {
   // Are we passing an auth code or a refresh token
@@ -97,7 +101,9 @@ export class AwsCognitoService {
   }
 
   async verifyUserIdentity(id: string): Promise<IdentityTokenPayload> {
-    if (DEV) {
+    // THIS IS HERE BECAUSE OF AWS COGNITO STILL FULLY PRESENT
+    // REMOVE EXCLAMATION POINT ONCE LOCAL SIGN IN IS WORKING
+    if (!DEV) {
       // Deserialize directly
       const deserialized = IdentityTokenPayloadSerde.deserialize(id);
       if (deserialized instanceof DeFailure)
@@ -247,6 +253,59 @@ export class AwsCognitoService {
       }
     } catch (error) {
       Logger.error(error);
+      return null;
+    }
+  }
+
+  private generateSecretHash(username: string): string {
+    const hmac = createHmac('sha256', process.env.COGNITO_CLIENT_SECRET);
+    hmac.update(`${username}${process.env.COGNITO_CLIENT_ID}`);
+
+    const digest = hmac.digest('base64');
+
+    this.logger.log(`digest: ${digest}`);
+
+    return digest;
+  }
+
+  public async signInWithEmail(
+    email: string,
+    password: string,
+  ): Promise<Tokens | null> {
+    const command = new AdminInitiateAuthCommand({
+      AuthFlow: AuthFlowType.ADMIN_USER_PASSWORD_AUTH,
+      ClientId: process.env.COGNITO_CLIENT_ID,
+      UserPoolId: process.env.COGNITO_USER_POOL_ID,
+      AuthParameters: {
+        USERNAME: email,
+        PASSWORD: password,
+        SECRET_HASH: this.generateSecretHash(email),
+      },
+    });
+
+    try {
+      const response = await this.cognitoIp_client.send(command);
+
+      if (response.ChallengeName) {
+        this.logger.warn(`Challenge detected: ${response.ChallengeName}`);
+        return null;
+      }
+
+      if (!response.AuthenticationResult) {
+        this.logger.warn('Nonsensical lack of authentication tokens');
+        return null;
+      }
+
+      return {
+        token_type: 'Bearer',
+        id_token: response.AuthenticationResult.IdToken!,
+        access_token: response.AuthenticationResult.AccessToken!,
+        refresh_token: response.AuthenticationResult.RefreshToken,
+        expires_in: response.AuthenticationResult.ExpiresIn!,
+      };
+    } catch (e) {
+      this.logger.log(`Caught error when signing in via password: ${e}`);
+
       return null;
     }
   }

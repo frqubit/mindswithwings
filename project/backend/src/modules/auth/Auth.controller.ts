@@ -21,6 +21,7 @@ import { type ControllerType } from '@/src/utils/handler_utils';
 import { AuthProblem, execute_if_administrator } from '@/src/utils/auth_utils';
 import { AnyVersion as AnyAuthTokenVersion } from '@/src/webdata/auth_token';
 import { SerFailure } from '@/src/utils/serde_utils';
+import { gen_error } from '../Error';
 
 @Controller('auth')
 export class AuthController {
@@ -322,6 +323,60 @@ export class AuthController {
         execute_if_administrator(this.authService, req, res, async () =>
           this.authService.adminClearClientAccount(data.params.id),
         ),
+    );
+  }
+
+  @Decorate(Handlers.SignInWithEmail)
+  async signInWithEmail(
+    @Req() req: RawBodyRequest<Request>,
+    @Res() res: Response,
+  ): ControllerType<typeof Handlers.SignInWithEmail> {
+    return await Handlers.SignInWithEmail.ControllerCall(
+      req,
+      res,
+      async (data) => {
+        const cookies = await this.awsCognitoService.signInWithEmail(
+          data.body.email,
+          data.body.password,
+        );
+
+        if (!cookies) return gen_error('No tokens generated');
+
+        data.utils.SetCookie({
+          name: 'TAUTHI',
+          value: cookies.id_token,
+          expires: new Date(cookies.expires_in),
+        });
+
+        if (cookies.refresh_token) {
+          data.utils.SetCookie({
+            name: 'TAUTHR',
+            value: cookies.refresh_token,
+            expires: new Date(cookies.expires_in),
+          });
+        }
+
+        const parsed_id = await this.awsCognitoService.verifyUserIdentity(
+          cookies.id_token,
+        );
+        const authtoken = await this.authService.createAuthToken(parsed_id);
+        if (!(authtoken instanceof AuthProblem)) {
+          const serialized = AnyAuthTokenVersion.ser(authtoken);
+          if (!(serialized instanceof SerFailure)) {
+            data.utils.SetCookie({
+              name: 'TAUTH',
+              value: serialized,
+              expires: authtoken.expires,
+            });
+          } else {
+            this.logger.error(
+              `Failed to serialize tauth: ${serialized.reason}`,
+            );
+          }
+        }
+
+        return null;
+      },
     );
   }
 }

@@ -31,6 +31,15 @@ export const Handlers = {
     call_variant: 'GET',
     output: BuiltinSerdeType.uint8array,
   }),
+
+  SignInWithEmail: new HandlerInfo({
+    dev_key: 'sign_in_with_email',
+    call_variant: BuiltinSerdeType.object({
+      email: BuiltinSerdeType.string,
+      password: BuiltinSerdeType.string,
+    }),
+    output: BuiltinSerdeType.nullable(BuiltinSerdeType.error),
+  }),
 };
 
 export const AuthFetcher = FetcherGenerator(PATH, Handlers);
