@@ -332,7 +332,7 @@ export type FetcherOutput<
 type EnsureMethodBodyIsDefined<M extends Serde<any> | undefined> =
   M extends Serde<any> ? M : never;
 
-interface ControllerCallUtils {
+export interface ControllerCallUtils {
   SetCookie: (input: ControllerSetCookieInput) => void;
 }
 interface ControllerSetCookieInput {

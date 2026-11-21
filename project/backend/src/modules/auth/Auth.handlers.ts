@@ -46,7 +46,10 @@ export const Handlers = {
       email: BuiltinSerdeType.string,
       password: BuiltinSerdeType.string,
     }),
-    output: BuiltinSerdeType.enum(SignInResult),
+    output: BuiltinSerdeType.object({
+      result: BuiltinSerdeType.enum(SignInResult),
+      session: BuiltinSerdeType.nullable(BuiltinSerdeType.string),
+    }),
   }),
 
   RegisterWithSignupCode: new HandlerInfo({
@@ -54,6 +57,17 @@ export const Handlers = {
     call_variant: BuiltinSerdeType.object({
       email: BuiltinSerdeType.string,
       signup_code: BuiltinSerdeType.string,
+    }),
+    output: BuiltinSerdeType.nullable(BuiltinSerdeType.error),
+  }),
+
+  // TODO: Put a 3 minute timer on this
+  SetPassword: new HandlerInfo({
+    dev_key: 'change_password',
+    call_variant: BuiltinSerdeType.object({
+      email: BuiltinSerdeType.string,
+      session: BuiltinSerdeType.string,
+      new_password: BuiltinSerdeType.string,
     }),
     output: BuiltinSerdeType.nullable(BuiltinSerdeType.error),
   }),

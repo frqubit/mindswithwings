@@ -1,4 +1,5 @@
 import { DEV, REDIRECT_URI } from '@/src/config';
+import { FORCE_COGNITO } from '@/src/config-serveronly';
 import { AuthProblem } from '@/src/utils/auth_utils';
 import {
   BuiltinSerdeType,
@@ -11,8 +12,13 @@ import {
   AdminCreateUserCommand,
   AdminInitiateAuthCommand,
   AuthFlowType,
+  AdminResetUserPasswordCommand,
   CognitoIdentityProviderClient,
   InitiateAuthCommand,
+  NotAuthorizedException,
+  TooManyRequestsException,
+  PasswordResetRequiredException,
+  AdminRespondToAuthChallengeCommand,
 } from '@aws-sdk/client-cognito-identity-provider';
 import { Injectable, Logger, Module } from '@nestjs/common';
 import { CognitoJwtVerifier } from 'aws-jwt-verify';
@@ -144,7 +150,7 @@ export class AwsCognitoService {
   }
 
   async verifyUserIdentity(id: string): Promise<IdentityTokenPayload> {
-    if (DEV) {
+    if (DEV && !FORCE_COGNITO) {
       // Deserialize directly
       const deserialized = IdentityTokenPayloadSerde.deserialize(id);
       if (deserialized instanceof DeFailure)
@@ -204,7 +210,7 @@ export class AwsCognitoService {
   }
 
   async getTokensFromCode(code: string): Promise<Tokens | SerFailure> {
-    if (DEV) return this.getTokensFromCodeDev();
+    if (DEV && !FORCE_COGNITO) return this.getTokensFromCodeDev();
 
     const authHeader = btoa(
       `${process.env.COGNITO_CLIENT_ID}:${process.env.COGNITO_CLIENT_SECRET}`,
@@ -239,7 +245,7 @@ export class AwsCognitoService {
   async getTokensFromRefreshToken(
     refresh_token: string,
   ): Promise<Tokens | SerFailure> {
-    if (DEV) return this.getTokensFromCodeDev();
+    if (DEV && !FORCE_COGNITO) return this.getTokensFromCodeDev();
 
     const authHeader = btoa(
       `${process.env.COGNITO_CLIENT_ID}:${process.env.COGNITO_CLIENT_SECRET}`,
@@ -327,9 +333,9 @@ export class AwsCognitoService {
   public signInWithEmailDev(
     email: string,
     password: string,
-  ): Tokens | SignInResult {
+  ): { result: Tokens | SignInResult; session: string | null } {
     if (this.localAwsCognitoData?.userpass_pairs[email] != password) {
-      return SignInResult.PASSWORD_INCORRECT;
+      return { result: SignInResult.PASSWORD_INCORRECT, session: null };
     }
 
     const exp = Date.now() + MS_IN.week * 5;
@@ -339,22 +345,26 @@ export class AwsCognitoService {
       exp: new Date(exp),
     };
     const id_ser = IdentityTokenPayloadSerde.serialize(id_token);
-    if (id_ser instanceof SerFailure) return SignInResult.INTERNAL_ERROR;
+    if (id_ser instanceof SerFailure)
+      return { result: SignInResult.INTERNAL_ERROR, session: null };
 
     return {
-      token_type: 'Bearer',
-      id_token: id_ser,
-      access_token: '',
-      refresh_token: '',
-      expires_in: exp,
+      result: {
+        token_type: 'Bearer',
+        id_token: id_ser,
+        access_token: '',
+        refresh_token: '',
+        expires_in: exp,
+      },
+      session: null,
     };
   }
 
   public async signInWithEmail(
     email: string,
     password: string,
-  ): Promise<Tokens | SignInResult> {
-    if (DEV) return this.signInWithEmailDev(email, password);
+  ): Promise<{ result: Tokens | SignInResult; session: string | null }> {
+    if (DEV && !FORCE_COGNITO) return this.signInWithEmailDev(email, password);
 
     const command = new AdminInitiateAuthCommand({
       AuthFlow: AuthFlowType.ADMIN_USER_PASSWORD_AUTH,
@@ -372,12 +382,82 @@ export class AwsCognitoService {
 
       if (response.ChallengeName) {
         this.logger.warn(`Challenge detected: ${response.ChallengeName}`);
-        return SignInResult.INTERNAL_ERROR;
+
+        if (response.ChallengeName === 'NEW_PASSWORD_REQUIRED') {
+          return {
+            result: SignInResult.PASSWORD_RESET_REQUIRED,
+            session: response.Session ?? null,
+          };
+        }
       }
 
       if (!response.AuthenticationResult) {
         this.logger.warn('Nonsensical lack of authentication tokens');
-        return SignInResult.INTERNAL_ERROR;
+        return {
+          result: SignInResult.INTERNAL_ERROR,
+          session: null,
+        };
+      }
+
+      return {
+        result: {
+          token_type: 'Bearer',
+          id_token: response.AuthenticationResult.IdToken!,
+          access_token: response.AuthenticationResult.AccessToken!,
+          refresh_token: response.AuthenticationResult.RefreshToken,
+          expires_in: response.AuthenticationResult.ExpiresIn!,
+        },
+        session: null,
+      };
+    } catch (e) {
+      this.logger.log(`Caught error when signing in via password: ${e}`);
+      let result: SignInResult = SignInResult.INTERNAL_ERROR;
+
+      if (e instanceof NotAuthorizedException) {
+        result = SignInResult.PASSWORD_INCORRECT;
+      } else if (e instanceof TooManyRequestsException) {
+        result = SignInResult.TOO_MANY_REQUESTS;
+      } else if (e instanceof PasswordResetRequiredException) {
+        result = SignInResult.PASSWORD_RESET_REQUIRED;
+      }
+
+      return {
+        result,
+        session: null,
+      };
+    }
+  }
+
+  // ForgotPassword should be a different process
+  public async setPassword(
+    email: string,
+    session: string,
+    new_password: string,
+  ): Promise<Tokens | Error> {
+    const command = new AdminRespondToAuthChallengeCommand({
+      ClientId: process.env.COGNITO_CLIENT_ID,
+      UserPoolId: process.env.COGNITO_USER_POOL_ID,
+      ChallengeName: 'NEW_PASSWORD_REQUIRED',
+      ChallengeResponses: {
+        USERNAME: email,
+        NEW_PASSWORD: new_password,
+        SECRET_HASH: this.generateSecretHash(email),
+      },
+      Session: session,
+    });
+
+    try {
+      const response = await this.cognitoIp_client.send(command);
+
+      if (response.ChallengeName) {
+        this.logger.warn(`Challenge detected: ${response.ChallengeName}`);
+
+        return gen_error('Challenge detected');
+      }
+
+      if (!response.AuthenticationResult) {
+        this.logger.warn('Nonsensical lack of authentication tokens');
+        return gen_error('Nonsensical lack of authentication tokens');
       }
 
       return {
@@ -388,9 +468,9 @@ export class AwsCognitoService {
         expires_in: response.AuthenticationResult.ExpiresIn!,
       };
     } catch (e) {
-      this.logger.log(`Caught error when signing in via password: ${e}`);
+      this.logger.error(`Error changing password: ${e}`);
 
-      return SignInResult.INTERNAL_ERROR;
+      return gen_error('Problem on backend');
     }
   }
 }

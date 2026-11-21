@@ -333,11 +333,6 @@ export class AuthService {
       return null;
     }
 
-    if (client.user_account) {
-      this.logger.error('Already created: ' + client.user_account);
-      return null;
-    }
-
     const username =
       await this.awsCognitoService.createUserFromEmail(userEmail);
 

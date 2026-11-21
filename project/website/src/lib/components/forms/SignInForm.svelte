@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { WEBSITE_URI } from "$lib";
     import { SignInResult } from "$lib/backend/modules/auth/Auth.handlers";
     import {
         AuthFetcher,
@@ -9,16 +10,30 @@
     let email = $state("");
     let password = $state("");
 
+    let button_text = $state("Sign in");
+
     let error_result = $state("");
 
     async function attempt_signin() {
         const fetcher = FetcherWithDefaultClientSettings(AuthFetcher);
-        const result = await fetcher.SignInWithEmail({
+
+        button_text = "...";
+        const { result, session } = await fetcher.SignInWithEmail({
             body: {
                 email,
                 password,
             },
         });
+
+        if (result === SignInResult.PASSWORD_RESET_REQUIRED) {
+            const new_url = new URL("/set_password", WEBSITE_URI);
+            new_url.search = new URLSearchParams({
+                email,
+                session: session ?? "",
+            }).toString();
+
+            window.location.href = new_url.toString();
+        }
 
         if (result === SignInResult.SUCCESS) {
             const userinfo = await localUserInfo();
@@ -29,6 +44,7 @@
             }
         } else {
             error_result = result;
+            button_text = "Sign in";
         }
     }
 </script>
@@ -64,11 +80,13 @@
             font-bold text-lg rounded-2xl
         "
     >
-        Sign in
+        {button_text}
     </button>
 
     <div class="flex flex-row justify-center items-center text-sm mt-4">
-        <span class="block pr-2 border-r">Forgot Password</span>
+        <a href="/reset_password" class="block pr-2 border-r">
+            Forgot Password
+        </a>
         <a href="/register" class="block pl-2">I have a signup code</a>
     </div>
 </div>

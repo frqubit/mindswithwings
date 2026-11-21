@@ -14,10 +14,14 @@ import { AuthService } from './Auth.service';
 import { AwsCognitoService, type Tokens } from './AwsCognito.service';
 import type { Request, Response } from 'express';
 import { DEV, E2E, WEBSITE_URI } from '@/src/config';
+import { FORCE_COGNITO } from '@/src/config-serveronly';
 import dayjs from 'dayjs';
 import Handlers, { SignInResult } from './Auth.handlers';
 import { Decorate } from '@/src/utils/controller_utils';
-import { type ControllerType } from '@/src/utils/handler_utils';
+import {
+  ControllerCallUtils,
+  type ControllerType,
+} from '@/src/utils/handler_utils';
 import { AuthProblem, execute_if_administrator } from '@/src/utils/auth_utils';
 import { AnyVersion as AnyAuthTokenVersion } from '@/src/webdata/auth_token';
 import { SerFailure } from '@/src/utils/serde_utils';
@@ -336,7 +340,7 @@ export class AuthController {
       req,
       res,
       async (data) => {
-        if (DEV) {
+        if (DEV && !FORCE_COGNITO) {
           const result = await this.authService.createUserForClientDev(
             data.body.signup_code,
             data.body.email,
@@ -355,6 +359,45 @@ export class AuthController {
     );
   }
 
+  private async set_tokens(tokens: Tokens, utils: ControllerCallUtils) {
+    utils.SetCookie({
+      name: 'TAUTHI',
+      value: tokens.id_token,
+      expires: new Date(tokens.expires_in),
+    });
+
+    utils.SetCookie({
+      name: 'TAUTHA',
+      value: tokens.access_token,
+      expires: new Date(tokens.expires_in),
+    });
+
+    if (tokens.refresh_token) {
+      utils.SetCookie({
+        name: 'TAUTHR',
+        value: tokens.refresh_token,
+        expires: new Date(tokens.expires_in),
+      });
+    }
+
+    const parsed_id = await this.awsCognitoService.verifyUserIdentity(
+      tokens.id_token,
+    );
+    const authtoken = await this.authService.createAuthToken(parsed_id);
+    if (!(authtoken instanceof AuthProblem)) {
+      const serialized = AnyAuthTokenVersion.ser(authtoken);
+      if (!(serialized instanceof SerFailure)) {
+        utils.SetCookie({
+          name: 'TAUTH',
+          value: serialized,
+          expires: authtoken.expires,
+        });
+      } else {
+        this.logger.error(`Failed to serialize tauth: ${serialized.reason}`);
+      }
+    }
+  }
+
   @Decorate(Handlers.SignInWithEmail)
   async signInWithEmail(
     @Req() req: RawBodyRequest<Request>,
@@ -364,50 +407,41 @@ export class AuthController {
       req,
       res,
       async (data) => {
-        const cookies = await this.awsCognitoService.signInWithEmail(
-          data.body.email,
-          data.body.password,
-        );
+        const { result, session } =
+          await this.awsCognitoService.signInWithEmail(
+            data.body.email,
+            data.body.password,
+          );
 
-        if (is_enum(cookies, SignInResult)) return cookies as SignInResult;
+        if (is_enum(result, SignInResult))
+          return { result: result as SignInResult, session };
 
-        const auth_cookies = cookies as Tokens;
+        const auth_cookies = result as Tokens;
 
-        data.utils.SetCookie({
-          name: 'TAUTHI',
-          value: auth_cookies.id_token,
-          expires: new Date(auth_cookies.expires_in),
-        });
+        await this.set_tokens(auth_cookies, data.utils);
 
-        if (auth_cookies.refresh_token) {
-          data.utils.SetCookie({
-            name: 'TAUTHR',
-            value: auth_cookies.refresh_token,
-            expires: new Date(auth_cookies.expires_in),
-          });
-        }
-
-        const parsed_id = await this.awsCognitoService.verifyUserIdentity(
-          auth_cookies.id_token,
-        );
-        const authtoken = await this.authService.createAuthToken(parsed_id);
-        if (!(authtoken instanceof AuthProblem)) {
-          const serialized = AnyAuthTokenVersion.ser(authtoken);
-          if (!(serialized instanceof SerFailure)) {
-            data.utils.SetCookie({
-              name: 'TAUTH',
-              value: serialized,
-              expires: authtoken.expires,
-            });
-          } else {
-            this.logger.error(
-              `Failed to serialize tauth: ${serialized.reason}`,
-            );
-          }
-        }
-
-        return SignInResult.SUCCESS;
+        return { result: SignInResult.SUCCESS, session: null };
       },
     );
+  }
+
+  @Decorate(Handlers.SetPassword)
+  async changePassword(
+    @Req() req: RawBodyRequest<Request>,
+    @Res() res: Response,
+  ): ControllerType<typeof Handlers.SetPassword> {
+    return await Handlers.SetPassword.ControllerCall(req, res, async (data) => {
+      const cookies = await this.awsCognitoService.setPassword(
+        data.body.email,
+        data.body.session,
+        data.body.new_password,
+      );
+
+      if ('error' in cookies) return cookies;
+
+      await this.set_tokens(cookies, data.utils);
+
+      return null;
+    });
   }
 }
