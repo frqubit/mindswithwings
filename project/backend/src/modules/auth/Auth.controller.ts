@@ -326,6 +326,34 @@ export class AuthController {
     );
   }
 
+  @Decorate(Handlers.RegisterWithSignupCode)
+  async registerWithSignupCode(
+    @Req() req: RawBodyRequest<Request>,
+    @Res() res: Response,
+  ): ControllerType<typeof Handlers.RegisterWithSignupCode> {
+    return await Handlers.RegisterWithSignupCode.ControllerCall(
+      req,
+      res,
+      async (data) => {
+        if (DEV) {
+          const result = await this.authService.createUserForClientDev(
+            data.body.signup_code,
+            data.body.email,
+          );
+
+          return result;
+        } else {
+          await this.authService.createUserForClient(
+            data.body.signup_code,
+            data.body.email,
+          );
+
+          return null;
+        }
+      },
+    );
+  }
+
   @Decorate(Handlers.SignInWithEmail)
   async signInWithEmail(
     @Req() req: RawBodyRequest<Request>,

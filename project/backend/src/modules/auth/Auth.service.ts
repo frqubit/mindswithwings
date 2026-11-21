@@ -318,10 +318,12 @@ export class AuthService {
   }
 
   async createUserForClient(
-    client_id: number,
+    signup_code: string,
     userEmail: string,
   ): Promise<string | null> {
-    const client = await this.clientRepository.findOneBy({ id: client_id });
+    const client = await this.clientRepository.findOneBy({
+      user_account: `code-${signup_code}`,
+    });
     if (client == null) {
       return null;
     }
@@ -345,6 +347,22 @@ export class AuthService {
     }
 
     return username;
+  }
+
+  async createUserForClientDev(signup_code: string, userEmail: string) {
+    const client = await this.clientRepository.findOneBy({
+      user_account: `code-${signup_code}`,
+    });
+
+    if (!client) return null;
+
+    await this.awsCognitoService.createUserFromEmailDev(userEmail);
+
+    // TODO dev should never override the database user_account, instead use it
+    client.user_account = userEmail;
+    await this.clientRepository.save(client);
+
+    return null;
   }
 }
 

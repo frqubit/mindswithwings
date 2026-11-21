@@ -221,7 +221,7 @@ function gen_builtin_serde_type() {
                 `not an expected map value: ${serialized.reason}`,
               );
 
-            output.push([k, kv]);
+            output.push([k, serialized]);
           }
 
           return `{#}${JSON.stringify(output)}`;
@@ -451,7 +451,11 @@ function gen_builtin_serde_type() {
         return new SerFailure('No version successfully serialized');
       },
       (v) => {
-        const splits = v.split('#', 2);
+        let splits = v.split('#');
+        if (splits.length > 2) {
+          splits = [splits[0], splits.slice(1).join('#')];
+        }
+
         if (splits.length != 2)
           return new DeFailure(`Not a versioned string: ${v}`);
         const version = Number.parseInt(splits[0]);

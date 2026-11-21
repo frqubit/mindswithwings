@@ -62,6 +62,6 @@
 
     <div class="flex flex-row justify-center items-center text-sm mt-4">
         <span class="block pr-2 border-r">Forgot Password</span>
-        <span class="block pl-2">I have a signup code</span>
+        <a href="/register" class="block pl-2">I have a signup code</a>
     </div>
 </div>

@@ -40,6 +40,15 @@ export const Handlers = {
     }),
     output: BuiltinSerdeType.nullable(BuiltinSerdeType.error),
   }),
+
+  RegisterWithSignupCode: new HandlerInfo({
+    dev_key: 'register_with_signup_code',
+    call_variant: BuiltinSerdeType.object({
+      email: BuiltinSerdeType.string,
+      signup_code: BuiltinSerdeType.string,
+    }),
+    output: BuiltinSerdeType.nullable(BuiltinSerdeType.error),
+  }),
 };
 
 export const AuthFetcher = FetcherGenerator(PATH, Handlers);

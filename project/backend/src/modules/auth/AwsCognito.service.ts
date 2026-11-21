@@ -21,6 +21,7 @@ import { Request } from 'express';
 import { createHmac } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
+import { type Error, gen_error } from '../Error';
 
 interface AuthTokenPayload {
   // Are we passing an auth code or a refresh token
@@ -267,6 +268,21 @@ export class AwsCognitoService {
     });
 
     return (await resp.json()) as Tokens;
+  }
+
+  async createUserFromEmailDev(email: string): Promise<null | Error> {
+    const temporaryPassword =
+      'Pw!' + (Math.random() + 1).toString(36).substring(2);
+
+    if (!this.localAwsCognitoData)
+      return gen_error('not dev yet called dev createUser');
+
+    this.localAwsCognitoData.userpass_pairs[email] = temporaryPassword;
+    this.logger.log('Temporary password: ' + temporaryPassword);
+
+    await this.saveLocalAwsCognitoData();
+
+    return null;
   }
 
   async createUserFromEmail(email: string) {

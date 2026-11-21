@@ -202,6 +202,23 @@ test('object', () => {
   expect(Dres as SerdeT<typeof serde>).toEqual(sample);
 });
 
+test('map', () => {
+  const sample: Record<string, number> = {
+    adam: 12,
+    bingo: 5,
+    charlie: 15,
+    diane: 66,
+  };
+
+  const serde = BuiltinSerdeType.map(BuiltinSerdeType.number);
+
+  const Sres = serde.ser(sample);
+  expect(Sres instanceof SerFailure).toBe(false);
+  const Dres = serde.de(Sres as string);
+  expect(Dres instanceof DeFailure).toBe(false);
+  expect(Dres as SerdeT<typeof serde>).toEqual(sample);
+});
+
 describe('a_or_b', () => {
   test('string or number', () => {
     const samples = [12, '12', 35, -12, 'hello'];
