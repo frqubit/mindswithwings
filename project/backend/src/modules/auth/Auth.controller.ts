@@ -15,13 +15,14 @@ import { AwsCognitoService, type Tokens } from './AwsCognito.service';
 import type { Request, Response } from 'express';
 import { DEV, E2E, WEBSITE_URI } from '@/src/config';
 import dayjs from 'dayjs';
-import Handlers from './Auth.handlers';
+import Handlers, { SignInResult } from './Auth.handlers';
 import { Decorate } from '@/src/utils/controller_utils';
 import { type ControllerType } from '@/src/utils/handler_utils';
 import { AuthProblem, execute_if_administrator } from '@/src/utils/auth_utils';
 import { AnyVersion as AnyAuthTokenVersion } from '@/src/webdata/auth_token';
 import { SerFailure } from '@/src/utils/serde_utils';
 import { gen_error } from '../Error';
+import { is_enum } from '@/src/utils/type_utils';
 
 @Controller('auth')
 export class AuthController {
@@ -368,24 +369,26 @@ export class AuthController {
           data.body.password,
         );
 
-        if (!cookies) return gen_error('No tokens generated');
+        if (is_enum(cookies, SignInResult)) return cookies as SignInResult;
+
+        const auth_cookies = cookies as Tokens;
 
         data.utils.SetCookie({
           name: 'TAUTHI',
-          value: cookies.id_token,
-          expires: new Date(cookies.expires_in),
+          value: auth_cookies.id_token,
+          expires: new Date(auth_cookies.expires_in),
         });
 
-        if (cookies.refresh_token) {
+        if (auth_cookies.refresh_token) {
           data.utils.SetCookie({
             name: 'TAUTHR',
-            value: cookies.refresh_token,
-            expires: new Date(cookies.expires_in),
+            value: auth_cookies.refresh_token,
+            expires: new Date(auth_cookies.expires_in),
           });
         }
 
         const parsed_id = await this.awsCognitoService.verifyUserIdentity(
-          cookies.id_token,
+          auth_cookies.id_token,
         );
         const authtoken = await this.authService.createAuthToken(parsed_id);
         if (!(authtoken instanceof AuthProblem)) {
@@ -403,7 +406,7 @@ export class AuthController {
           }
         }
 
-        return null;
+        return SignInResult.SUCCESS;
       },
     );
   }

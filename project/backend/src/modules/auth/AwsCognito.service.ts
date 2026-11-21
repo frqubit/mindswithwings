@@ -22,6 +22,7 @@ import { createHmac } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { type Error, gen_error } from '../Error';
+import { SignInResult } from './Auth.handlers';
 
 interface AuthTokenPayload {
   // Are we passing an auth code or a refresh token
@@ -323,9 +324,12 @@ export class AwsCognitoService {
     return digest;
   }
 
-  public signInWithEmailDev(email: string, password: string): Tokens | null {
+  public signInWithEmailDev(
+    email: string,
+    password: string,
+  ): Tokens | SignInResult {
     if (this.localAwsCognitoData?.userpass_pairs[email] != password) {
-      return null;
+      return SignInResult.PASSWORD_INCORRECT;
     }
 
     const exp = Date.now() + MS_IN.week * 5;
@@ -335,7 +339,7 @@ export class AwsCognitoService {
       exp: new Date(exp),
     };
     const id_ser = IdentityTokenPayloadSerde.serialize(id_token);
-    if (id_ser instanceof SerFailure) return null;
+    if (id_ser instanceof SerFailure) return SignInResult.INTERNAL_ERROR;
 
     return {
       token_type: 'Bearer',
@@ -349,7 +353,7 @@ export class AwsCognitoService {
   public async signInWithEmail(
     email: string,
     password: string,
-  ): Promise<Tokens | null> {
+  ): Promise<Tokens | SignInResult> {
     if (DEV) return this.signInWithEmailDev(email, password);
 
     const command = new AdminInitiateAuthCommand({
@@ -368,12 +372,12 @@ export class AwsCognitoService {
 
       if (response.ChallengeName) {
         this.logger.warn(`Challenge detected: ${response.ChallengeName}`);
-        return null;
+        return SignInResult.INTERNAL_ERROR;
       }
 
       if (!response.AuthenticationResult) {
         this.logger.warn('Nonsensical lack of authentication tokens');
-        return null;
+        return SignInResult.INTERNAL_ERROR;
       }
 
       return {
@@ -386,7 +390,7 @@ export class AwsCognitoService {
     } catch (e) {
       this.logger.log(`Caught error when signing in via password: ${e}`);
 
-      return null;
+      return SignInResult.INTERNAL_ERROR;
     }
   }
 }

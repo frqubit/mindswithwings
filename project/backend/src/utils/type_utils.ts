@@ -52,6 +52,13 @@ export function map_object_values<T extends object, V>(
   ) as { [K in keyof T]: V };
 }
 
+export function is_enum<E extends Record<string, string>>(
+  value: unknown,
+  enum_: E,
+): value is E {
+  return typeof value === 'string' && Object.values(enum_).includes(value);
+}
+
 export type OptionalIfUndefined<T> = {
   [K in keyof T as undefined extends T[K] ? K : never]?: T[K];
 } & {

@@ -5,6 +5,14 @@ import { LatestVersion as LatestUserInfoVersion } from '../../webdata/user_info'
 
 export const PATH = 'auth';
 
+export enum SignInResult {
+  SUCCESS = 'success',
+  TOO_MANY_REQUESTS = 'too_many_requests',
+  PASSWORD_RESET_REQUIRED = 'A password reset is required',
+  PASSWORD_INCORRECT = 'Email or password incorrect',
+  INTERNAL_ERROR = 'Something went wrong, please try again later',
+}
+
 export const Handlers = {
   AdminGenerateClientSignupCode: new HandlerInfo({
     dev_key: 'admin_generate_client_signup_code',
@@ -38,7 +46,7 @@ export const Handlers = {
       email: BuiltinSerdeType.string,
       password: BuiltinSerdeType.string,
     }),
-    output: BuiltinSerdeType.nullable(BuiltinSerdeType.error),
+    output: BuiltinSerdeType.enum(SignInResult),
   }),
 
   RegisterWithSignupCode: new HandlerInfo({

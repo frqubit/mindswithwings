@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { SignInResult } from "$lib/backend/modules/auth/Auth.handlers";
     import {
         AuthFetcher,
         FetcherWithDefaultClientSettings,
@@ -7,6 +8,8 @@
 
     let email = $state("");
     let password = $state("");
+
+    let error_result = $state("");
 
     async function attempt_signin() {
         const fetcher = FetcherWithDefaultClientSettings(AuthFetcher);
@@ -17,7 +20,7 @@
             },
         });
 
-        if (result === null) {
+        if (result === SignInResult.SUCCESS) {
             const userinfo = await localUserInfo();
             if (userinfo.value?.is_administrator) {
                 window.location.href = "/admin";
@@ -25,7 +28,7 @@
                 window.location.href = "/homepage";
             }
         } else {
-            console.error(result.message);
+            error_result = result;
         }
     }
 </script>
@@ -49,10 +52,14 @@
         />
     </div>
 
+    <span class="self-start mt-2 ml-4 text-red-700 text-sm">
+        {error_result}
+    </span>
+
     <button
         onclick={attempt_signin}
         class="
-            mt-4 self-stretch py-3
+            mt-2 self-stretch py-3
             bg-indigo-400 text-white hover:bg-indigo-500 active:bg-indigo-400
             font-bold text-lg rounded-2xl
         "
