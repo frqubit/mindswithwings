@@ -33,6 +33,8 @@ export function db_module(database: string) {
     type: 'sqlite',
     database,
     entities: [Deposit, Session, Student, MmSessionStudent, Client],
+    enableWAL: true,
+    busyTimeout: 5000,
   });
 }
 
