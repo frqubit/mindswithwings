@@ -6,8 +6,6 @@
     import Hamburger from "$lib/assets/hamburger.svg";
     import { onNavigate } from "$app/navigation";
 
-    let { signed_in } = $props();
-
     let userInfo = localUserInfo();
 
     let hamburgered = $state(false);
@@ -17,7 +15,9 @@
     });
 </script>
 
-<div class="w-full pl-2 mb-4 flex flex-row items-center gap-x-10 relative">
+<div
+    class="w-full px-8 py-3 flex flex-row items-center gap-x-10 relative bg-gray-200"
+>
     <button class="md:hidden" onclick={() => (hamburgered = !hamburgered)}>
         <img src={Hamburger} class="h-full" alt="hamburger" />
     </button>
@@ -31,7 +31,7 @@
             flex flex-col justify-start items-start
             px-2 py-1 md:p-0
             z-10 md:z-0
-            text-lg
+            text-md
             text-black
         `}
     >
@@ -60,28 +60,21 @@
         {/await}
     </div>
 
-    {#if !signed_in}
-        <a href={SIGNIN_URL} class="text-blue-700 ml-auto">Sign in</a>
-    {:else}
-        <div class="ml-auto flex flex-row items-center gap-x-5">
-            {#await userInfo then userInfo}
-                {#if userInfo.value?.client?.id}
-                    <!-- <a class="text-blue-700" href={`/profile`}
-                        >{userInfo.value.client.name}</a
-                    > -->
-                {:else if userInfo.value?.is_administrator}
-                    <span class="text-red-700 bold select-none"
-                        >Administrator</span
-                    >
-                {/if}
-            {/await}
-            {#await userInfo then userInfo}
-                {#if userInfo.value?.is_administrator || userInfo.value?.is_masquerader}
-                    <AdminBe />
-                {/if}
-
-                <a href={SIGNOUT_URL} class={`text-blue-700`}>Sign out</a>
-            {/await}
-        </div>
-    {/if}
+    <div class="ml-auto flex flex-row items-center gap-x-5">
+        {#await userInfo then userInfo}
+            {#if userInfo.value?.client?.id}
+                <!-- <a class="text-blue-700" href={`/profile`}
+                    >{userInfo.value.client.name}</a
+                > -->
+            {:else if userInfo.value?.is_administrator}
+                <span class="text-red-700 bold select-none">Administrator</span>
+            {/if}
+        {/await}
+        {#await userInfo then userInfo}
+            {#if userInfo.value?.is_administrator || userInfo.value?.is_masquerader}
+                <AdminBe />
+            {/if}
+        {/await}
+        <a href={SIGNOUT_URL} class={`font-bold`}>Sign out</a>
+    </div>
 </div>

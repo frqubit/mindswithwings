@@ -280,28 +280,26 @@ export class ClientController {
       req,
       res,
       async (data) => {
-        return execute_if_administrator(
+        return execute_if_authorized(
           this.authService,
           req,
           res,
-          async () => {
-            const sessions =
-              await this.sessionService.findRecentCompletedOfClient(
-                data.params.id,
-              );
-
-            return sessions.sort((a, b) => a.date.getTime() - b.date.getTime());
-          },
           async (authTkn) => {
-            if (authTkn?.user?.userid != data.params.id) return [];
+            const client_id = C_MYSELF.matches(data.params.id)
+              ? authTkn?.user?.userid
+              : data.params.id;
+
+            if (!client_id) return [];
 
             const sessions =
-              await this.sessionService.findRecentCompletedOfClient(
-                authTkn.user.userid,
-              );
+              await this.sessionService.findRecentCompletedOfClient(client_id);
 
             return sessions.sort((a, b) => a.date.getTime() - b.date.getTime());
           },
+          (authTkn) =>
+            C_MYSELF.matches(data.params.id)
+              ? authTkn?.user?.userid !== undefined
+              : authTkn?.user?.userid == data.params.id,
         );
       },
     );

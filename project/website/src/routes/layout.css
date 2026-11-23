@@ -2,4 +2,53 @@
 
 @theme {
     --color-background: var(--color-gray-100);
+    --font-inriasans: "Inria Sans", sans-serif;
+}
+
+@font-face {
+    font-family: "Inria Sans";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("/fonts/InriaSans-Regular.ttf") format("ttf");
+}
+
+@font-face {
+    font-family: "Inria Sans";
+    font-style: normal;
+    font-weight: 300;
+    font-display: swap;
+    src: url("/fonts/InriaSans-Light.ttf") format("ttf");
+}
+
+@font-face {
+    font-family: "Inria Sans";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("/fonts/InriaSans-Bold.ttf") format("ttf");
+}
+
+@font-face {
+    font-family: "Inria Sans";
+    font-style: italic;
+    font-weight: 400;
+    font-display: swap;
+    src: url("/fonts/InriaSans-Italic.ttf") format("ttf");
+}
+
+@font-face {
+    font-family: "Inria Sans";
+    font-style: italic;
+    font-weight: 300;
+    font-display: swap;
+    src: url("/fonts/InriaSans-LightItalic.ttf") format("ttf");
+}
+
+@font-face {
+    font-family: "Inria Sans";
+    font-style: italic;
+    font-weight: 700;
+    font-display: swap;
+    src: url("/fonts/InriaSans-BoldItalic.ttf") format("ttf");
 }

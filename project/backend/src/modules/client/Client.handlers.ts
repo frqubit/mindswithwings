@@ -88,7 +88,9 @@ export const Handlers = {
   FindRecentCompletedSessionsOf: new HandlerInfo({
     dev_key: 'find_recent_completed_sessions_of',
     call_variant: 'GET',
-    params: { id: BuiltinSerdeType.number },
+    params: {
+      id: BuiltinSerdeType.a_or_b(BuiltinSerdeType.number, C_MYSELF.serde()),
+    },
     output: BuiltinSerdeType.array(
       BuiltinSerdeType.object({
         id: BuiltinSerdeType.number,
