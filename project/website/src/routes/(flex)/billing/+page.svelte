@@ -1,5 +1,7 @@
 <script lang="ts">
     import { C_MYSELF } from "$lib/backend/utils/constants";
+    import Footer from "$lib/components/Footer.svelte";
+    import Header from "$lib/components/Header.svelte";
     import {
         FetcherWithDefaultClientSettings,
         ClientFetcher,
@@ -45,15 +47,16 @@
     let showInvoiceDetails = $state(false);
 </script>
 
+<Header />
 <div
-    class="relative flex flex-col md:flex-row justify-start items-start w-full mt-8"
+    class="relative flex flex-col md:flex-row justify-start items-start w-full mt-8 px-8"
 >
     {#await balancePromise.resolver}
         <span class="text-6xl sm:text-7xl font-bold">$...</span>
     {:then balance}
-        <span class="text-6xl sm:text-7xl font-bold"
-            >{cents_to_dollar_string(balance)}</span
-        >
+        <span class="text-6xl sm:text-7xl font-bold">
+            {cents_to_dollar_string(balance)}
+        </span>
     {/await}
 
     <div
@@ -94,46 +97,42 @@
             </button>
         {/await}
     </div>
+</div>
 
-    {#await nextInvoicePromise.resolver then nextInvoice}
-        {#if showInvoiceDetails}
-            <div
-                class="
-                    absolute
-                    -right-6 lg:right-0 top-full
-                    w-[calc(100vw+24px)] lg:w-full h-fit
-                    bg-white lg:border mt-3 lg:mt-4
-                    px-12 lg:px-8
-                    flex flex-col justify-start items-start
-                    lg:grid grid-cols-4
-                    invoice-grid
-                    text-md sm:text-2xl
-                "
-            >
+<div class="mt-8 px-8 self-stretch">
+    <span class="text-4xl">
+        {showInvoiceDetails ? "Next Invoice Details" : "Past Invoices"}
+    </span>
+    <hr />
+
+    {#if showInvoiceDetails}
+        {#await nextInvoicePromise.resolver then nextInvoice}
+            <div class="lg:grid grid-cols-4 gap-y-4 mt-4 text-2xl mb-10">
                 {#if nextInvoice != null}
                     {#each nextInvoice.charges as charge, i}
                         <!-- <div
-                            class="flex flex-row justify-between items-start mx-4 text-2xl w-full"
-                        > -->
-                        <span class="text-xl sm:text-2xl w-full text-start"
-                            >{charge.name}</span
-                        >
+                        class="flex flex-row justify-between items-start mx-4 text-2xl w-full"
+                    > -->
+                        <span class="text-xl sm:text-2xl w-full text-start">
+                            {charge.name}
+                        </span>
                         <div
                             class="flex flex-row justify-start items-center w-full lg:contents"
                         >
                             <div
                                 class="flex flex-row-reverse justify-start items-start lg:contents"
                             >
-                                <span class="text-end"
-                                    >{charge.date.toLocaleDateString()}</span
-                                >
+                                <span class="text-end">
+                                    {charge.date.toLocaleDateString()}
+                                </span>
                                 {#if charge.student_name != ""}
-                                    <span class="mr-1 text-md lg:hidden">,</span
-                                    >
+                                    <span class="mr-1 text-md lg:hidden">
+                                        ,
+                                    </span>
                                 {/if}
-                                <span class="text-end"
-                                    >{charge.student_name}</span
-                                >
+                                <span class="text-end">
+                                    {charge.student_name}
+                                </span>
                             </div>
                             <span class="ml-auto lg:md-none block">
                                 {cents_to_dollar_string(charge.cents)}
@@ -143,47 +142,43 @@
                             class={`${i == nextInvoice.charges.length - 1 ? "invisible" : ""} w-full border-dashed my-2 lg:hidden`}
                         />
                     {/each}
+                    <div
+                        class="
+                            flex flex-row justify-between items-center w-full lg:contents
+                            my-4 lg:m-0
+                        "
+                    >
+                        <span class="col-start-3 font-bold text-end">
+                            Total
+                        </span>
+                        <span class="block font-bold text-end">
+                            {cents_to_dollar_string(
+                                nextInvoice?.charges.reduce(
+                                    (agg, next) => agg + next.cents,
+                                    0,
+                                ) || 0,
+                            )}
+                        </span>
+                    </div>
                 {/if}
-
-                <hr class="w-full col-span-4" />
+            </div>
+        {/await}
+    {:else}
+        {#await pastInvoicesPromise.resolver then pastInvoices}
+            {#each pastInvoices as invoice}
                 <div
-                    class="
-                        flex flex-row justify-between items-center w-full lg:contents
-                        my-4 lg:m-0
-                    "
+                    class="flex flex-row justify-start items-start text-xl md:text-2xl mt-4"
                 >
-                    <span class="col-start-3 font-bold text-end">Total</span>
-                    <span class="block font-bold text-end">
-                        {cents_to_dollar_string(
-                            nextInvoice?.charges.reduce(
-                                (agg, next) => agg + next.cents,
-                                0,
-                            ) || 0,
-                        )}
+                    <span>{invoice.date.toLocaleString()}</span>
+                    <span class="ml-auto">
+                        {cents_to_dollar_string(invoice.cents)}
                     </span>
                 </div>
-            </div>
-        {/if}
-    {/await}
+            {/each}
+        {/await}
+    {/if}
 </div>
-
-<div class="mt-8">
-    <span class="text-4xl">Past Invoices</span>
-    <hr />
-
-    {#await pastInvoicesPromise.resolver then pastInvoices}
-        {#each pastInvoices as invoice}
-            <div
-                class="flex flex-row justify-start items-start text-xl md:text-2xl mt-4"
-            >
-                <span>{invoice.date.toLocaleString()}</span>
-                <span class="ml-auto"
-                    >{cents_to_dollar_string(invoice.cents)}</span
-                >
-            </div>
-        {/each}
-    {/await}
-</div>
+<Footer />
 
 <style>
     /*.invoice-grid > span:not(:nth-child(4n + 1)):not {
