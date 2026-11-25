@@ -38,7 +38,7 @@
         {#await userInfo}
             <a href="/homepage" class=" font-semibold">Homepage</a>
             <a href="/billing" class=" font-semibold"> Billing </a>
-            <a href="/upcoming" class=" font-semibold"> Upcoming </a>
+            <a href="/calendar" class=" font-semibold"> Calendar </a>
             <!-- <a href="/practice" class=" font-semibold"> Practice </a> -->
         {:then userInfo}
             {#if userInfo.value?.is_administrator && userInfo.value.client == undefined}
@@ -54,7 +54,7 @@
 
                 <a href="/billing" class="font-semibold"> Billing </a>
 
-                <a href="/upcoming" class="font-semibold"> Upcoming </a>
+                <a href="/calendar" class=" font-semibold"> Calendar </a>
                 <!-- <a href="/practice" class=" font-semibold"> Practice </a> -->
             {/if}
         {/await}
