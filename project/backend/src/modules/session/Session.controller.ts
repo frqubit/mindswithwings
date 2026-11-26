@@ -27,6 +27,7 @@ import {
   AuthProblem,
   execute_if_administrator,
   execute_if_authorized,
+  execute_if_clientid_in_authtkn,
 } from '@/src/utils/auth_utils';
 import { StudentService } from '../student/Student.service';
 import { C_MYSELF } from '@/src/utils/constants';
@@ -322,7 +323,7 @@ export class SessionController {
       req,
       res,
       async (data) => {
-        return execute_if_administrator(
+        return execute_if_authorized(
           this.authService,
           req,
           res,
@@ -340,37 +341,41 @@ export class SessionController {
               );
             }
 
-            return await this.sessionService.findAllByFilter(data.body);
-          },
-          async () => {
-            const myClient = await this.clientService.findOneOfTokens(req);
+            const result = await this.sessionService.findAllByFilter(data.body);
 
-            if (myClient == null) return [];
+            if ('error' in result) {
+              throw new HttpException(result.message, HttpStatus.BAD_REQUEST);
+            }
+
+            return result;
+          },
+          async (authTkn) => {
+            const clientid = authTkn?.user?.userid;
+            if (!clientid) return false;
 
             if (data.body.student_id) {
-              const myStudents = await this.studentService.findAllOfClient(
-                myClient.id,
-              );
+              const myStudents =
+                await this.studentService.findAllOfClient(clientid);
 
               const allowed = myStudents.reduce((agg: boolean, next) => {
                 if (agg == true) return agg;
 
-                return next.client.id == myClient.id;
+                return next.client.id == clientid;
               }, false);
 
               if (!allowed) {
-                return [];
+                return false;
               }
             }
 
             if (data.body.client_id) {
-              if (data.body.client_id != myClient.id) return [];
+              if (data.body.client_id != clientid) return false;
             }
 
-            if (!data.body.client_id && !data.body.student_id) return [];
+            if (!data.body.client_id && !data.body.student_id) return false;
 
             // At this point it's definitely allowed
-            return await this.sessionService.findAllByFilter(data.body);
+            return true;
           },
         );
       },
@@ -497,5 +502,37 @@ export class SessionController {
         },
       );
     });
+  }
+
+  @Decorate(Handlers.GetCalendarPage)
+  async getCalendarPage(
+    @Req() req: RawBodyRequest<Request>,
+    @Res() res: Response,
+  ): ControllerType<typeof Handlers.GetCalendarPage> {
+    return Handlers.GetCalendarPage.ControllerCall(req, res, async (data) =>
+      execute_if_clientid_in_authtkn(
+        this.authService,
+        req,
+        res,
+        async (clientid) => {
+          const res = await this.sessionService.get_calendar_page(
+            clientid,
+            data.params.page_code,
+          );
+
+          if ('error' in res) return res;
+
+          const { sessions, next_pagecode, prev_pagecode } = res;
+
+          return {
+            sessions,
+            page_codes: {
+              previous: prev_pagecode,
+              next: next_pagecode,
+            },
+          };
+        },
+      ),
+    );
   }
 }

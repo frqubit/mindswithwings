@@ -368,6 +368,13 @@ export class ClientController {
             max_count: 1000,
           });
 
+          if ('error' in nextMonthSessions) {
+            throw new HttpException(
+              `illogical filter error return: ${nextMonthSessions.message}`,
+              HttpStatus.INTERNAL_SERVER_ERROR,
+            );
+          }
+
           const month_before_number = month_number == 1 ? 12 : month_number - 1;
           const year_before_number =
             month_number == 1 ? year_number - 1 : year_number;
@@ -385,6 +392,13 @@ export class ClientController {
               completed: false,
               max_count: 1000,
             });
+
+          if ('error' in beforeUncompleteSessions) {
+            throw new HttpException(
+              `illogical filter error return: ${beforeUncompleteSessions.message}`,
+              HttpStatus.INTERNAL_SERVER_ERROR,
+            );
+          }
 
           // in cents
           const chargesMonthBeforeNotDone = Math.floor(

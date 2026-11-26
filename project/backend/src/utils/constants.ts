@@ -36,3 +36,5 @@ export class ConstantValue<N extends number> {
 }
 
 export const C_MYSELF = new ConstantValue(0xff00_0001);
+export const C_ASCENDING = new ConstantValue(0xff00_0010);
+export const C_DESCENDING = new ConstantValue(0xff00_0011);

@@ -189,6 +189,23 @@ export const Handlers = {
       }),
     ),
   }),
+
+  GetCalendarPage: new HandlerInfo({
+    dev_key: 'get_calendar_page',
+    call_variant: 'GET',
+    params: {
+      page_code: BuiltinSerdeType.string,
+    },
+    output: BuiltinSerdeType.fallible(
+      BuiltinSerdeType.object({
+        sessions: BuiltinSerdeType.array(SessionValue),
+        page_codes: BuiltinSerdeType.object({
+          previous: BuiltinSerdeType.string,
+          next: BuiltinSerdeType.string,
+        }),
+      }),
+    ),
+  }),
 };
 
 export const SessionFetcher = FetcherGenerator(PATH, Handlers);

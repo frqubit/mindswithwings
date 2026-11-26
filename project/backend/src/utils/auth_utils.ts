@@ -80,3 +80,22 @@ export async function execute_if_authorized<T>(
 
   return AuthProblem.not_required_role();
 }
+
+export async function execute_if_clientid_in_authtkn<T>(
+  auth: AuthService,
+  req: Request,
+  res: Response,
+  fn: (clientid: number, auth_token?: LatestAuthTokenFormat) => Promise<T>,
+) {
+  const authTkn = await auth.getAuthToken(req);
+
+  if (!(authTkn instanceof AuthProblem)) {
+    const clientid = authTkn.user?.userid;
+
+    if (clientid) {
+      return await fn(clientid, authTkn);
+    }
+  }
+
+  return AuthProblem.not_required_role();
+}

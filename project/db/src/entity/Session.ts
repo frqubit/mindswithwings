@@ -5,11 +5,11 @@ import {
   CreateDateColumn,
   OneToMany,
   UpdateDateColumn,
-} from "typeorm";
-import { Student } from "./Student";
-import { MmSessionStudent } from "./MmSessionStudent";
-import { SessionCompletion } from "./Session.enum";
-export { SessionCompletion } from "./Session.enum";
+} from 'typeorm';
+import { Student } from './Student';
+import { MmSessionStudent } from './MmSessionStudent';
+import { SessionCompletion } from './Session.enum';
+export { SessionCompletion } from './Session.enum';
 
 export type SessionCreateData = {
   date: Date;
@@ -40,14 +40,14 @@ export class Session {
   @Column()
   minutes: number;
 
-  @Column({ nullable: true, type: "datetime" })
+  @Column({ nullable: true, type: 'datetime' })
   ends: Date | null;
 
   // @Column()
   // completed: boolean;
 
   @Column({
-    type: "text",
+    type: 'text',
     enum: SessionCompletion,
     default: SessionCompletion.NONE,
   })

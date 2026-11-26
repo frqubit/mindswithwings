@@ -8,44 +8,57 @@ export const MS_IN = {
   week: 1000 * 60 * 60 * 24 * 7,
 };
 
-export function get_latest_session<T extends { date: Date }>(
+/// Gets the earliest session in the set
+export function get_earliest_session<T extends { date: Date }>(
   sessions: T[],
+  reverse: boolean = false,
 ): [T, T[]] {
   const rest: T[] = [];
-  let latest = sessions[0];
+  let choice = sessions[0];
 
   for (let i = 1; i < sessions.length; i++) {
     const this_one = sessions[i];
-    if (this_one.date.getTime() < latest.date.getTime()) {
-      rest.push(latest);
-      latest = this_one;
+    if (this_one.date.getTime() < choice.date.getTime()) {
+      if (reverse) {
+        rest.push(this_one);
+      } else {
+        rest.push(choice);
+        choice = this_one;
+      }
     } else {
-      rest.push(this_one);
+      if (reverse) {
+        rest.push(choice);
+        choice = this_one;
+      } else {
+        rest.push(this_one);
+      }
     }
   }
 
-  return [latest, rest];
+  return [choice, rest];
 }
 
 export function get_next_session<
   T extends { date: Date; every: number; ends: Date | null; index: number },
->(session: T): T | null {
-  if (session.every == 0) {
+>(session: T, reverse: boolean = false): T | null {
+  if (session.every == 0 || (reverse && session.index == 0)) {
     return null;
   }
 
+  const days_directioned = reverse ? -7 : 7;
+
   const date = dayjs(session.date)
     .tz('America/New_York')
-    .add(7 * session.every, 'days')
+    .add(days_directioned * session.every, 'days')
     .toDate();
 
-  if (session.ends && date > session.ends) {
+  if (!reverse && session.ends && date > session.ends) {
     return null;
   }
 
   const next_session: T = {
     ...session,
-    index: session.index + 1,
+    index: reverse ? session.index - 1 : session.index + 1,
     date,
   };
 
@@ -79,7 +92,7 @@ export function repeat_dates_weekly<
     if (dates.length == 0) break;
 
     // Get latest session
-    const [latest_session, rest] = get_latest_session(dates);
+    const [latest_session, rest] = get_earliest_session(dates);
     dates = rest;
 
     output.push(latest_session);
@@ -94,6 +107,33 @@ export function repeat_dates_weekly<
   return output;
 }
 
+export function reversed_repeat_dates_until<
+  T extends { date: Date; every: number; ends: Date | null; index: number },
+>(dates_input: T[], max_num: number, until?: Date): T[] {
+  let dates = dates_input;
+  const output: T[] = [];
+
+  for (let i = 0; i < max_num; i++) {
+    if (dates.length == 0) break;
+
+    // Get latest session
+    const [latest_session, rest] = get_earliest_session(dates, true);
+    dates = rest;
+
+    if (until && latest_session.date > until) break;
+
+    output.push(latest_session);
+
+    // Add new session to list if required
+    const after_latest = get_next_session(latest_session, true);
+    if (after_latest != null) {
+      dates.push(after_latest);
+    }
+  }
+
+  return output.toReversed();
+}
+
 export function repeat_dates_until<
   T extends { date: Date; every: number; ends: Date | null; index: number },
 >(dates_input: T[], max_num: number, until?: Date): T[] {
@@ -104,7 +144,7 @@ export function repeat_dates_until<
     if (dates.length == 0) break;
 
     // Get latest session
-    const [latest_session, rest] = get_latest_session(dates);
+    const [latest_session, rest] = get_earliest_session(dates);
     dates = rest;
 
     if (until && latest_session.date > until) break;

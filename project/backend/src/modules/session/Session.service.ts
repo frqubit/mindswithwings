@@ -3,7 +3,9 @@ import { Injectable, Logger, Module } from '@nestjs/common';
 import { InjectRepository, TypeOrmModule } from '@nestjs/typeorm';
 import {
   IsNull,
+  LessThan,
   LessThanOrEqual,
+  MoreThan,
   MoreThanOrEqual,
   Not,
   Or,
@@ -19,6 +21,7 @@ import {
   get_n_occurrences,
   get_next_session,
   repeat_dates_until,
+  reversed_repeat_dates_until,
 } from '@/src/utils/session_utils';
 import dayjs from 'dayjs';
 import { MmSessionStudent } from '@/src/entities/MmSessionStudent';
@@ -33,6 +36,7 @@ import {
   LatestFormat as LatestSessionNoteFormat,
 } from '@/src/webdata/session_note';
 import { SerdeT } from '@/src/utils/serde_utils';
+import { C_ASCENDING, C_DESCENDING } from '@/src/utils/constants';
 
 const MS_IN_WEEK = 1000 * 60 * 60 * 24 * 7;
 
@@ -400,7 +404,12 @@ export class SessionService {
     end?: Date;
     completed?: boolean;
     max_count?: number;
-  }): Promise<Session[]> {
+    order?: typeof C_ASCENDING | typeof C_DESCENDING;
+  }): Promise<Session[] | Error> {
+    if (filter.order !== undefined && filter.end === undefined) {
+      return gen_error('Descending but no end point?!');
+    }
+
     const completed_filter =
       filter.completed === true
         ? Not(SessionCompletion.NONE)
@@ -440,11 +449,15 @@ export class SessionService {
     }
     sessions = dedupedSessions;
 
-    let output: Session[] = [];
+    const output: Session[] = [];
     for (let i = 0; i < sessions.length; i++) {
       const current = sessions[i];
 
-      if (filter.start && current.date < filter.start) {
+      if (
+        !C_DESCENDING.matches(filter.order) &&
+        filter.start &&
+        current.date < filter.start
+      ) {
         // Cannot get future session
         if (current.every == 0) continue;
 
@@ -464,14 +477,39 @@ export class SessionService {
         current.index += weeks_away / current.every;
 
         if (filter.end && current.date > filter.end) continue;
+      } else if (
+        C_DESCENDING.matches(filter.order) &&
+        filter.end &&
+        current.every > 0
+      ) {
+        const weeks_away =
+          Math.floor(
+            (filter.end.getTime() - current.date.getTime()) /
+              MS_IN_WEEK /
+              current.every,
+          ) * current.every;
+
+        // TODO Make timezone not matter
+        current.date = dayjs(current.date)
+          .tz('America/New_York')
+          .add(weeks_away, 'weeks')
+          .toDate();
+
+        current.index += weeks_away / current.every;
       }
 
       output.push(current);
     }
 
-    output = repeat_dates_until(output, filter.max_count || 20, filter.end);
-
-    return output;
+    if (C_DESCENDING.matches(filter.order)) {
+      return reversed_repeat_dates_until(
+        output,
+        filter.max_count || 20,
+        filter.end,
+      );
+    } else {
+      return repeat_dates_until(output, filter.max_count || 20, filter.end);
+    }
   }
 
   async reschedule(
@@ -644,6 +682,149 @@ export class SessionService {
       .then((v) => ('error' in v ? [] : v.sessions));
 
     return notes.find((n) => n.session_id == session_id);
+  }
+
+  get_filter_from_pagecode(page_code: string) {
+    if (page_code === '') {
+      const start_point = dayjs().subtract(1, 'day');
+      return MoreThan(start_point.toDate());
+    }
+
+    const number_re = /^[0-9]+$/;
+
+    if (page_code.startsWith('--')) {
+      const unix = page_code.slice(2);
+      if (number_re.test(unix)) {
+        return LessThan(new Date(+unix));
+      } else {
+        return null;
+      }
+    }
+
+    if (number_re.test(page_code)) {
+      return MoreThan(new Date(+page_code));
+    } else {
+      return null;
+    }
+  }
+
+  async get_calendar_page(
+    clientid: number,
+    page_code: string,
+  ): Promise<
+    | {
+        sessions: Session[];
+        prev_pagecode: string;
+        next_pagecode: string;
+      }
+    | Error
+  > {
+    const number_re = /^[0-9]+$/;
+    let sessions: Session[] = [];
+    let beyond_otherside: Session | null;
+
+    if (page_code === '') {
+      const result = await this.findAllByFilter({
+        client_id: clientid,
+        start: dayjs().subtract(1, 'day').toDate(),
+        max_count: 6,
+      });
+      const otherside = await this.findAllByFilter({
+        client_id: clientid,
+        end: dayjs().subtract(1, 'day').subtract(1, 'millisecond').toDate(),
+        max_count: 1,
+        order: C_DESCENDING,
+      });
+
+      if ('error' in result || 'error' in otherside)
+        return gen_error(
+          `get_calendar_page illogically failed with empty page code`,
+        );
+      sessions = result;
+      beyond_otherside = otherside.length > 0 ? otherside[0] : null;
+    } else if (page_code.startsWith('--')) {
+      const digits = page_code.slice(2);
+
+      if (number_re.test(digits)) {
+        const result = await this.findAllByFilter({
+          client_id: clientid,
+          end: dayjs(+digits).toDate(),
+          max_count: 6,
+          order: C_DESCENDING,
+        });
+        const otherside = await this.findAllByFilter({
+          client_id: clientid,
+          start: dayjs(+digits).add(1, 'millisecond').toDate(),
+          max_count: 1,
+        });
+
+        if ('error' in result || 'error' in otherside)
+          return gen_error(
+            `get_calendar_page illogically failed with empty page code`,
+          );
+        sessions = result;
+        beyond_otherside = otherside.length > 0 ? otherside[0] : null;
+      } else {
+        return gen_error('invalid page code');
+      }
+    } else {
+      const digits = page_code;
+
+      if (number_re.test(digits)) {
+        const result = await this.findAllByFilter({
+          client_id: clientid,
+          start: dayjs(+digits).toDate(),
+          max_count: 6,
+        });
+        const otherside = await this.findAllByFilter({
+          client_id: clientid,
+          end: dayjs(+digits).subtract(1, 'millisecond').toDate(),
+          max_count: 1,
+          order: C_DESCENDING,
+        });
+
+        if ('error' in result || 'error' in otherside)
+          return gen_error(
+            `get_calendar_page illogically failed with empty page code`,
+          );
+        sessions = result;
+        beyond_otherside = otherside.length > 0 ? otherside[0] : null;
+      } else {
+        return gen_error('invalid page code');
+      }
+    }
+
+    if (sessions.length == 0) {
+      return {
+        sessions: [],
+        prev_pagecode: '',
+        next_pagecode: '',
+      };
+    }
+
+    let prev_pagecode = `--${sessions[0].date.getTime() - 1}`;
+    if (
+      (page_code.startsWith('--') && sessions.length <= 5) ||
+      (!page_code.startsWith('--') && beyond_otherside === null)
+    ) {
+      // No more sessions
+      prev_pagecode = '';
+    }
+
+    let next_pagecode = `${sessions[sessions.length == 6 ? 4 : sessions.length - 1].date.getTime() + 1}`;
+    if (
+      (!page_code.startsWith('--') && sessions.length <= 5) ||
+      (page_code.startsWith('--') && beyond_otherside === null)
+    ) {
+      // No more sessions
+      next_pagecode = '';
+    }
+
+    return {
+      sessions: sessions.slice(0, 5),
+      prev_pagecode,
+      next_pagecode,
+    };
   }
 }
 
