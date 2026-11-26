@@ -802,29 +802,49 @@ export class SessionService {
       };
     }
 
-    let prev_pagecode = `--${sessions[0].date.getTime() - 1}`;
-    if (
-      (page_code.startsWith('--') && sessions.length <= 5) ||
-      (!page_code.startsWith('--') && beyond_otherside === null)
-    ) {
-      // No more sessions
-      prev_pagecode = '';
-    }
+    if (page_code.startsWith('--')) {
+      // First session is not in actual set
+      // Check for length <2 solely there to prevent a theoretical crash
+      let prev_pagecode = `--${sessions[sessions.length < 2 ? 0 : 1].date.getTime() - 1}`;
+      if (sessions.length <= 5) {
+        // No more sessions
+        prev_pagecode = '';
+      }
 
-    let next_pagecode = `${sessions[sessions.length == 6 ? 4 : sessions.length - 1].date.getTime() + 1}`;
-    if (
-      (!page_code.startsWith('--') && sessions.length <= 5) ||
-      (page_code.startsWith('--') && beyond_otherside === null)
-    ) {
-      // No more sessions
-      next_pagecode = '';
-    }
+      let next_pagecode = `${sessions[sessions.length - 1].date.getTime() + 1}`;
+      if (beyond_otherside === null) {
+        // No more sessions
+        next_pagecode = '';
+      }
 
-    return {
-      sessions: sessions.slice(0, 5),
-      prev_pagecode,
-      next_pagecode,
-    };
+      sessions = sessions.toReversed().slice(0, 5).toReversed();
+
+      return {
+        sessions,
+        prev_pagecode,
+        next_pagecode,
+      };
+    } else {
+      let prev_pagecode = `--${sessions[0].date.getTime() - 1}`;
+      if (beyond_otherside === null) {
+        // No more sessions
+        prev_pagecode = '';
+      }
+
+      let next_pagecode = `${sessions[sessions.length == 6 ? 4 : sessions.length - 1].date.getTime() + 1}`;
+      if (sessions.length <= 5) {
+        // No more sessions
+        next_pagecode = '';
+      }
+
+      sessions = sessions.slice(0, 5);
+
+      return {
+        sessions,
+        prev_pagecode,
+        next_pagecode,
+      };
+    }
   }
 }
 

@@ -1,13 +1,17 @@
 <script lang="ts">
+    import { MS_PER_MINUTE } from "$lib";
+    import { SessionCompletion } from "$lib/backend/entities/Session.enum";
     import { C_MYSELF } from "$lib/backend/utils/constants";
     import Footer from "$lib/components/Footer.svelte";
     import Header from "$lib/components/Header.svelte";
+    import SessionNote from "$lib/components/SessionNote.svelte";
     import {
         SessionFetcher,
         FetcherWithDefaultClientSettings,
     } from "$lib/fetchers";
     import { date_minutes_to_duration_string } from "$lib/utils/display_utils";
     import { ClientPromise } from "$lib/utils/promise_utils";
+    import { shortdate_string_from_date } from "$lib/utils/time_utils";
     import { localUserInfo } from "$lib/utils/user_utils.svelte";
 
     let pagecode = $state("");
@@ -34,20 +38,43 @@
 
     const currentPage = $derived(await get_page(pagecode));
 
-    async function findActiveSessionFromId(id: number | null) {
-        if (id === null) return null;
+    async function findActiveSessionFromId(
+        id_index: {
+            id: number;
+            index: number;
+        } | null,
+    ) {
+        if (id_index === null) return null;
 
         const calendarPage = await calendarPagePromise.resolve();
-        const session = calendarPage?.sessions.find((v) => v.id === id);
+        const session = calendarPage?.sessions.find(
+            (v) => v.id === id_index.id && v.index == id_index.index,
+        );
 
         return session ?? null;
     }
 
     const userInfoPromise = localUserInfo();
-    let activeSessionId: number | null = $state(null);
+    let activeSessionId: {
+        id: number;
+        index: number;
+    } | null = $state(null);
     let activeSession = $derived(
         await findActiveSessionFromId(activeSessionId),
     );
+
+    function get_tile_colors(completion: SessionCompletion) {
+        switch (completion) {
+            case SessionCompletion.COMPLETED:
+                return "bg-gray-200 hover:bg-gray-300";
+            case SessionCompletion.NONE:
+                return "bg-gray-100 hover:bg-gray-200";
+            case SessionCompletion.LATECANCEL:
+                return "bg-blue-200 hover:bg-blue-300";
+            case SessionCompletion.NOSHOW:
+                return "bg-red-200 hover:bg-red-300";
+        }
+    }
 </script>
 
 <Header />
@@ -66,11 +93,7 @@
                     class="self-stretch flex flex-row justify-start items-start"
                 >
                     <span class="text-2xl font-bold">
-                        {activeSession.date
-                            .toDateString()
-                            .split(" ")
-                            .slice(1, 3)
-                            .join(" ")}
+                        {shortdate_string_from_date(activeSession.date)}
                     </span>
                     <span class="text-lg ml-4">
                         {date_minutes_to_duration_string(
@@ -88,6 +111,26 @@
                         {/await}
                     </span>
                 </div>
+
+                <span>
+                    {#if activeSession.completed === SessionCompletion.NONE}
+                        {#if activeSession.date < new Date()}
+                            This session is being processed
+                        {:else if activeSession.date.getTime() < Date.now() + MS_PER_MINUTE * activeSession.minutes}
+                            This session is in progress
+                        {:else}
+                            This session is coming soon
+                        {/if}
+                    {:else if activeSession.completed === SessionCompletion.COMPLETED}
+                        This session has been attended and processed
+                    {:else if activeSession.completed === SessionCompletion.LATECANCEL}
+                        This session was cancelled with short notice and was
+                        processed with a late cancel charge
+                    {:else if activeSession.completed === SessionCompletion.NOSHOW}
+                        The student did not show up for this session and it was
+                        logged as a no-show
+                    {/if}
+                </span>
             {:else}
                 <span>Click a session to see its details</span>
             {/if}
@@ -101,23 +144,23 @@
         >
             {#each currentPage?.sessions as session}
                 <button
-                    class="
+                    class={`
                             flex flex-col justify-start items-start
                             self-stretch px-2 py-1 border rounded-xl
                             select-none
-                            bg-gray-100 hover:bg-gray-200
-                        "
-                    onclick={() => (activeSessionId = session.id)}
+                            ${get_tile_colors(session.completed)}
+                        `}
+                    onclick={() =>
+                        (activeSessionId = {
+                            id: session.id,
+                            index: session.index,
+                        })}
                 >
                     <div
                         class="flex flex-row justify-start items-center gap-x-4"
                     >
                         <span class="text-2xl font-bold">
-                            {session.date
-                                .toDateString()
-                                .split(" ")
-                                .slice(1, 3)
-                                .join(" ")}
+                            {shortdate_string_from_date(session.date)}
                         </span>
                         <span class="text-lg">
                             {date_minutes_to_duration_string(
@@ -143,6 +186,7 @@
                 {#if currentPage}
                     <button
                         onclick={() => {
+                            activeSessionId = null;
                             pagecode = currentPage.page_codes.previous;
                         }}
                         disabled={currentPage.page_codes.previous === ""}
@@ -152,6 +196,17 @@
                     </button>
                     <button
                         onclick={() => {
+                            activeSessionId = null;
+                            pagecode = "";
+                        }}
+                        disabled={pagecode === ""}
+                        class="disabled:invisible"
+                    >
+                        Reset
+                    </button>
+                    <button
+                        onclick={() => {
+                            activeSessionId = null;
                             pagecode = currentPage.page_codes.next;
                         }}
                         disabled={currentPage.page_codes.next === ""}

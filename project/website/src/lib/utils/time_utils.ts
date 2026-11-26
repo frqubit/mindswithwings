@@ -1,3 +1,5 @@
+import dayjs from "$lib/dayjs";
+
 const MONTHS = [
   "January",
   "February",
@@ -19,4 +21,14 @@ export function get_next_month() {
 
 export function month_string_from_getMonth(num: number) {
   return MONTHS[num];
+}
+
+export function shortdate_string_from_date(d: Date) {
+  const _dayjs = dayjs(d);
+
+  const month = MONTHS[d.getMonth()].slice(0, 3);
+  const day = _dayjs.get("date");
+  const year = _dayjs.get("year");
+
+  return `${month} ${day}${year != dayjs().get("year") ? " " + year : ""}`;
 }
