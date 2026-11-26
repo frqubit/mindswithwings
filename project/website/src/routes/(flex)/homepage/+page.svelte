@@ -8,6 +8,7 @@
     } from "$lib/fetchers";
     import { ClientPromise, NotOnClient } from "$lib/utils/promise_utils";
     import OutlineCap1 from "$lib/assets/icons/outline_cap1.svg";
+    import OutlineCap2 from "$lib/assets/icons/outline_cap2.svg";
     import dayjs from "$lib/dayjs";
 
     import { localUserInfo } from "$lib/utils/user_utils.svelte";
@@ -40,12 +41,14 @@
 <Header />
 <div
     class="
-        bg-indigo-400 flex flex-row justify-between items-center
-        w-full p-20 px-40
+        bg-indigo-400
+        flex flex-col md:flex-row gap-y-10 md:gap-x-10 justify-between items-center
+        w-full md:p-20 xl:px-40 py-10
         mb-20
     "
 >
-    <img src={OutlineCap1} alt="grad cap icon" />
+    <img src={OutlineCap1} alt="grad cap icon" class="hidden md:block" />
+    <img src={OutlineCap2} alt="grad cap icon" class="block md:hidden" />
     <div
         class="
             flex flex-col justify-start items-start
@@ -55,7 +58,7 @@
         <!-- <div class="flex flex-row justify-start items-start w-full"> -->
         <span
             class="
-                font-bold text-2xl sm:text-5xl
+                font-bold text-xl sm:text-5xl
                 self-center lg:self-start
             "
         >
@@ -71,9 +74,9 @@
         </span>
         <span
             class="
-                text-2xl sm:text-3xl
+                text-lg sm:text-3xl
                 self-center lg:self-start
-                mt-2
+                sm:mt-2
             "
         >
             {#await nextSessionPromise.resolver}
