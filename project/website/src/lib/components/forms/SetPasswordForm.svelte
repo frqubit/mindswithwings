@@ -80,11 +80,11 @@
 
 <div class="flex flex-col justify-start items-center self-stretch">
     <div class="flex flex-col justify-start items-start self-stretch">
-        <div class="flex self-stretch flex-row justify-between items-center">
-            <span class="block ml-3">New password</span>
-
-            <span class="block ml-auto text-red-700 text-sm">
-                {password_error}
+        <div
+            class="flex self-stretch flex-col sm:flex-row justify-start sm:justify-between items-start sm:items-center"
+        >
+            <span class={`block ml-3 ${password_error && "text-red-700"}`}>
+                {password_error == "" ? "New password" : password_error}
             </span>
         </div>
         <input
