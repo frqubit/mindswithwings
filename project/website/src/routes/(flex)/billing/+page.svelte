@@ -100,20 +100,22 @@
 </div>
 
 <div class="mt-8 px-8 self-stretch">
-    <span class="text-4xl">
+    <span class="text-2xl lg:text-4xl">
         {showInvoiceDetails ? "Next Invoice Details" : "Past Invoices"}
     </span>
     <hr />
 
     {#if showInvoiceDetails}
         {#await nextInvoicePromise.resolver then nextInvoice}
-            <div class="lg:grid grid-cols-4 gap-y-4 mt-4 text-2xl mb-10">
+            <div
+                class="lg:grid grid-cols-4 gap-y-4 mt-2 lg:mt-4 text-base lg:text-2xl mb-10"
+            >
                 {#if nextInvoice != null}
                     {#each nextInvoice.charges as charge, i}
                         <!-- <div
                         class="flex flex-row justify-between items-start mx-4 text-2xl w-full"
                     > -->
-                        <span class="text-xl sm:text-2xl w-full text-start">
+                        <span class="text-lg sm:text-2xl w-full text-start">
                             {charge.name}
                         </span>
                         <div

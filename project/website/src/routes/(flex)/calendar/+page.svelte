@@ -79,29 +79,31 @@
 
 <Header />
 <div
-    class="flex flex-col justify-start items-start self-stretch flex-1 px-24 mt-16 mb-16"
+    class="flex flex-col justify-start items-start self-stretch flex-1 md:px-4 sm:px-24 mt-16 mb-16"
 >
     <!-- <h1 class="text-5xl font-bold">Calendar</h1> -->
     <div
-        class="flex flex-row justify-start items-start self-stretch flex-1 border"
+        class="flex flex-col md:flex-row justify-start items-start self-stretch flex-1 border-y sm:border"
     >
         <div
             class="flex flex-col justify-start items-start flex-2 self-stretch p-5"
         >
             {#if activeSession}
                 <div
-                    class="self-stretch flex flex-row justify-start items-start"
+                    class="self-stretch flex flex-col lg:flex-row justify-start items-start"
                 >
-                    <span class="text-2xl font-bold">
-                        {shortdate_string_from_date(activeSession.date)}
-                    </span>
-                    <span class="text-lg ml-4">
-                        {date_minutes_to_duration_string(
-                            activeSession.date,
-                            activeSession.minutes,
-                        )}
-                    </span>
-                    <span class="text-lg ml-auto">
+                    <div class="self-stretch flex flex-row lg:contents">
+                        <span class="text-2xl font-bold">
+                            {shortdate_string_from_date(activeSession.date)}
+                        </span>
+                        <span class="text-lg ml-auto md:ml-4">
+                            {date_minutes_to_duration_string(
+                                activeSession.date,
+                                activeSession.minutes,
+                            )}
+                        </span>
+                    </div>
+                    <span class="md:text-lg md:ml-auto">
                         {#await userInfoPromise}
                             ...
                         {:then userInfo}
@@ -137,16 +139,16 @@
         </div>
         <div
             class="
-                flex-1 self-stretch border-l
+                flex-1 self-stretch md:border-l
                 flex flex-col justify-start items-start
-                p-5 gap-y-2
+                px-0 md:px-5 p-5 gap-y-2
             "
         >
             {#each currentPage?.sessions as session}
                 <button
                     class={`
                             flex flex-col justify-start items-start
-                            self-stretch px-2 py-1 border rounded-xl
+                            self-stretch px-2 py-1 border-y md:border md:rounded-xl
                             select-none
                             ${get_tile_colors(session.completed)}
                         `}
@@ -157,12 +159,12 @@
                         })}
                 >
                     <div
-                        class="flex flex-row justify-start items-center gap-x-4"
+                        class="self-stretch flex flex-row justify-start items-center gap-x-4"
                     >
-                        <span class="text-2xl font-bold">
+                        <span class="text-lg md:text-2xl font-bold">
                             {shortdate_string_from_date(session.date)}
                         </span>
-                        <span class="text-lg">
+                        <span class="lg:text-lg ml-auto sm:ml-0">
                             {date_minutes_to_duration_string(
                                 session.date,
                                 session.minutes,
@@ -181,7 +183,7 @@
             {/each}
 
             <div
-                class="flex flex-row justify-between self-stretch items-center mt-auto"
+                class="flex flex-row justify-between self-stretch items-center mt-auto px-5 md:px-0"
             >
                 {#if currentPage}
                     <button
