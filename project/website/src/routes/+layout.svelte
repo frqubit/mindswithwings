@@ -2,11 +2,18 @@
     import favicon from "$lib/assets/favicon.svg";
     import { dev } from "$app/environment";
     import "./layout.css";
+    import PageTitle, {
+        initTitle,
+    } from "$lib/components/layout/PageTitle.svelte";
 
     const { children } = $props();
+    initTitle();
 </script>
 
-<svelte:head><link rel="icon" href={favicon} /></svelte:head>
+<svelte:head>
+    <PageTitle />
+    <link rel="icon" href={favicon} />
+</svelte:head>
 
 {#if dev}
     <div

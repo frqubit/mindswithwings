@@ -1,7 +1,7 @@
 <script lang="ts">
     import { C_MYSELF } from "$lib/backend/utils/constants";
-    import Footer from "$lib/components/Footer.svelte";
-    import Header from "$lib/components/Header.svelte";
+    import Footer from "$lib/components/layout/Footer.svelte";
+    import Header from "$lib/components/layout/Header.svelte";
     import {
         FetcherWithDefaultClientSettings,
         ClientFetcher,
@@ -14,6 +14,7 @@
         month_string_from_getMonth,
     } from "$lib/utils/time_utils";
     import { localUserInfo } from "$lib/utils/user_utils.svelte";
+    import { setTitle } from "$lib/components/layout/PageTitle.svelte";
 
     const userInfoPromise = localUserInfo();
 
@@ -45,6 +46,8 @@
     }).else(null);
 
     let showInvoiceDetails = $state(false);
+
+    setTitle("Billing");
 </script>
 
 <Header />

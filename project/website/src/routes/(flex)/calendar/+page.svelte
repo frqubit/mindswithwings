@@ -2,8 +2,8 @@
     import { MS_PER_MINUTE } from "$lib";
     import { SessionCompletion } from "$lib/backend/entities/Session.enum";
     import { C_MYSELF } from "$lib/backend/utils/constants";
-    import Footer from "$lib/components/Footer.svelte";
-    import Header from "$lib/components/Header.svelte";
+    import Footer from "$lib/components/layout/Footer.svelte";
+    import Header from "$lib/components/layout/Header.svelte";
     import SessionNote from "$lib/components/SessionNote.svelte";
     import {
         SessionFetcher,
@@ -13,6 +13,7 @@
     import { ClientPromise } from "$lib/utils/promise_utils";
     import { shortdate_string_from_date } from "$lib/utils/time_utils";
     import { localUserInfo } from "$lib/utils/user_utils.svelte";
+    import { setTitle } from "$lib/components/layout/PageTitle.svelte";
 
     let pagecode = $state("");
 
@@ -75,6 +76,8 @@
                 return "bg-red-200 hover:bg-red-300";
         }
     }
+
+    setTitle("Calendar");
 </script>
 
 <Header />

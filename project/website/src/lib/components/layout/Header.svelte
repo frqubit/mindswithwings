@@ -2,7 +2,7 @@
     import { dev } from "$app/environment";
     import { SIGNIN_URL, SIGNOUT_URL } from "$lib";
     import { localUserInfo } from "$lib/utils/user_utils.svelte.js";
-    import AdminBe from "./AdminBe.svelte";
+    import AdminBe from "../AdminBe.svelte";
     import Hamburger from "$lib/assets/hamburger.svg";
     import { onNavigate } from "$app/navigation";
 
