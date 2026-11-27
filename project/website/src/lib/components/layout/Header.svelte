@@ -29,10 +29,11 @@
             left-0 top-full
             w-full md:w-fit
             flex flex-col justify-start items-start
-            px-2 py-1 md:p-0
+            px-6 md:px-2 md:p-0
             z-10 md:z-0
             text-md
             text-black
+            gap-y-3 py-3 md:py-1
         `}
     >
         {#await userInfo}

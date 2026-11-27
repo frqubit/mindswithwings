@@ -47,7 +47,7 @@
         bg-indigo-400
         flex flex-col md:flex-row gap-y-10 md:gap-x-10 justify-between items-center
         w-full md:p-20 xl:px-40 py-10
-        mb-20
+        mb-10 sm:mb-20
     "
 >
     <img src={OutlineCap1} alt="grad cap icon" class="hidden md:block" />
@@ -99,8 +99,9 @@
     </div>
 </div>
 
-<div class="w-full flex flex-col justify-start items-start mt-8 px-12">
-    <hr class="w-full border-2 md:hidden" />
+<div
+    class="w-full flex flex-col justify-start items-start sm:mt-8 sm:px-12 mb-12 sm:mb-0"
+>
     <Section_RecentSessions {userInfoPromise} />
 </div>
 

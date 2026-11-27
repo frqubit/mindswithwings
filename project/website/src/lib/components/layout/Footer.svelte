@@ -1,3 +1,7 @@
-<div class="self-stretch bg-black text-white mt-10 p-4 mt-auto">
-    <span class="font-light italic">Build {__GIT_HASH__.toUpperCase()}</span>
+<div class="self-stretch mt-auto pt-10">
+    <div class="self-stretch bg-black text-white p-4 mt-auto">
+        <span class="font-light italic">
+            Build {__GIT_HASH__.toUpperCase()}
+        </span>
+    </div>
 </div>

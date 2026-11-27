@@ -23,12 +23,15 @@ export function month_string_from_getMonth(num: number) {
   return MONTHS[num];
 }
 
-export function shortdate_string_from_date(d: Date) {
+export function shortdate_string_from_date(
+  d: Date,
+  always_year: boolean = false,
+) {
   const _dayjs = dayjs(d);
 
   const month = MONTHS[d.getMonth()].slice(0, 3);
   const day = _dayjs.get("date");
   const year = _dayjs.get("year");
 
-  return `${month} ${day}${year != dayjs().get("year") ? " " + year : ""}`;
+  return `${month} ${day}${year != dayjs().get("year") || always_year ? " " + year : ""}`;
 }

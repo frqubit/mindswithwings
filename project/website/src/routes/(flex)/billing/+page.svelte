@@ -12,6 +12,7 @@
     import {
         get_next_month,
         month_string_from_getMonth,
+        shortdate_string_from_date,
     } from "$lib/utils/time_utils";
     import { localUserInfo } from "$lib/utils/user_utils.svelte";
     import { setTitle } from "$lib/components/layout/PageTitle.svelte";
@@ -174,7 +175,9 @@
                 <div
                     class="flex flex-row justify-start items-start text-xl md:text-2xl mt-4"
                 >
-                    <span>{invoice.date.toLocaleString()}</span>
+                    <span>
+                        {shortdate_string_from_date(invoice.date, true)}
+                    </span>
                     <span class="ml-auto">
                         {cents_to_dollar_string(invoice.cents)}
                     </span>

@@ -27,16 +27,20 @@
 <div
     class="
         relative
-        flex flex-col justify-start items-center
-        self-stretch gap-y-8
+        flex-col justify-start items-center
+        self-stretch
         pl-10 border-l-2 border-l-gray-700 border-dotted
-        mx-8 pt-8 mb-8
+        mx-8 sm:pt-8 mb-8
+        contents sm:flex
+        gap-y-8
     "
 >
     <span
         class="
-            font-bold text-3xl
-            absolute -top-12 -left-8
+            font-bold
+            text-3xl sm:text-3xl
+            self-center mb-10
+            sm:absolute sm:-top-12 sm:-left-6
         "
     >
         Recent Sessions
@@ -45,16 +49,19 @@
         {#each recentSessions as session}
             <div
                 class="
-                    relative bg-gray-300 self-stretch p-6 rounded-xl
+                    relative sm:bg-gray-300 self-stretch pl-5 sm:p-6 rounded-xl
                     flex flex-col justify-start items-start
+                    mb-4 sm:mb-0
                 "
             >
                 <span
                     class="
-                        text-lg md:text-xl font-bold
-                        absolute -top-4 -left-6
-                        px-2 pr-6 py-1
-                        bg-background rounded-br-xl
+                        text-3xl sm:text-xl font-bold
+                        sm:absolute sm:-top-4 sm:-left-6
+                        static top-0 left-0
+                        sm:px-2 pr-6 sm:py-1
+                        sm:bg-background rounded-br-xl
+                        ml-3
                     "
                 >
                     {session.date
@@ -63,13 +70,14 @@
                         .slice(1, 3)
                         .join(" ")}
                 </span>
-                <span class="text-3xl">
+                <hr class="self-stretch sm:hidden" />
+                <span class="ml-3 mt-1 sm:m-0 text-2xl sm:text-3xl">
                     {date_minutes_to_duration_string(
                         session.date,
                         session.minutes,
                     )}
                 </span>
-                <span class="text-xl">
+                <span class="ml-3 sm:ml-0 text-base sm:text-xl">
                     {#await userInfoPromise}
                         ...
                     {:then userInfo}

@@ -1,5 +1,10 @@
 import type fetch_fn from 'node-fetch';
-import { BACKEND_DOMAIN, COGNITO_BASE_URI, COGNITO_CLIENT_ID } from '../config';
+import {
+  BACKEND_DOMAIN,
+  COGNITO_BASE_URI,
+  COGNITO_CLIENT_ID,
+  WEBSITE_URI,
+} from '../config';
 import { HandlerInfo, HandlerRecordToFetcherFns } from './handler_utils';
 
 interface FetcherConfig {
@@ -46,18 +51,7 @@ export class Fetcher {
   }
 
   public signin_url(): string {
-    const out = new URL('/login/continue', COGNITO_BASE_URI);
-    out.search = new URLSearchParams({
-      client_id: COGNITO_CLIENT_ID,
-      response_type: 'code',
-      scope: 'email+openid+phone',
-      redirect_uri: new URL('/auth', BACKEND_DOMAIN).toString(),
-      state: this.loading_url_state,
-    }).toString();
-
-    // URLSearchParams is stupid and replaces the pluses in the
-    // scope with %2B :/
-    return out.toString().replaceAll('%2B', '+');
+    return new URL('/', WEBSITE_URI).toString();
   }
 }
 
