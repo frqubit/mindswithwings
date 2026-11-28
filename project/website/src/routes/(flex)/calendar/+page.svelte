@@ -64,12 +64,29 @@
         await findActiveSessionFromId(activeSessionId),
     );
 
-    function get_tile_colors(completion: SessionCompletion) {
+    function get_tile_colors(
+        completion: SessionCompletion,
+        date: Date,
+        minutes: number,
+    ) {
         switch (completion) {
             case SessionCompletion.COMPLETED:
                 return "bg-gray-200 hover:bg-gray-300";
-            case SessionCompletion.NONE:
-                return "bg-gray-100 hover:bg-gray-200";
+            case SessionCompletion.NONE: {
+                if (new Date() < date) {
+                    // Future session
+                    return "bg-gray-100 hover:bg-gray-200";
+                } else if (
+                    Date.now() <
+                    date.getTime() + minutes * MS_PER_MINUTE
+                ) {
+                    // In progress
+                    return "bg-rose-100 hover:bg-rose-200";
+                } else {
+                    // Completed but unprocessed
+                    return "bg-olive-200 hover:bg-olive-300";
+                }
+            }
             case SessionCompletion.LATECANCEL:
                 return "bg-blue-200 hover:bg-blue-300";
             case SessionCompletion.NOSHOW:
@@ -153,7 +170,7 @@
                             flex flex-col justify-start items-start
                             self-stretch px-2 py-1 border-y md:border md:rounded-xl
                             select-none
-                            ${get_tile_colors(session.completed)}
+                            ${get_tile_colors(session.completed, session.date)}
                         `}
                     onclick={() =>
                         (activeSessionId = {

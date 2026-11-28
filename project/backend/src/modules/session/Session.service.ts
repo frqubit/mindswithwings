@@ -207,6 +207,7 @@ export class SessionService {
           student: { client: { id: client_id } },
           session: {
             completed: SessionCompletion.NONE,
+            date: MoreThan(new Date()),
           },
         },
         relations: { session: { students_r: { student: { client: true } } } },
