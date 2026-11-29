@@ -136,12 +136,12 @@
 
                 <span>
                     {#if activeSession.completed === SessionCompletion.NONE}
-                        {#if activeSession.date < new Date()}
-                            This session is being processed
-                        {:else if activeSession.date.getTime() < Date.now() + MS_PER_MINUTE * activeSession.minutes}
+                        {#if new Date() < activeSession.date}
+                            This session is coming soon
+                        {:else if Date.now() < activeSession.date.getTime() + MS_PER_MINUTE * activeSession.minutes}
                             This session is in progress
                         {:else}
-                            This session is coming soon
+                            This session is being processed
                         {/if}
                     {:else if activeSession.completed === SessionCompletion.COMPLETED}
                         This session has been attended and processed
@@ -170,7 +170,7 @@
                             flex flex-col justify-start items-start
                             self-stretch px-2 py-1 border-y md:border md:rounded-xl
                             select-none
-                            ${get_tile_colors(session.completed, session.date)}
+                            ${get_tile_colors(session.completed, session.date, session.minutes)}
                         `}
                     onclick={() =>
                         (activeSessionId = {

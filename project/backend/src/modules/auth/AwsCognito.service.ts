@@ -86,7 +86,7 @@ const LocalAwsCognitoData = new WebdataSchema([
 type LocalAwsCognitoData = WebdataSchemaT<typeof LocalAwsCognitoData>;
 const _EmptyLocalAwsCognitoData: LocalAwsCognitoData = {
   userpass_pairs: {
-    admin: 'admin',
+    'admin@admin.admin': 'admin',
   },
 };
 
@@ -341,7 +341,7 @@ export class AwsCognitoService {
     const exp = Date.now() + MS_IN.week * 5;
     const id_token: IdentityTokenPayload = {
       username: email,
-      groups: email == 'admin' ? ['administrator'] : [],
+      groups: email == 'admin@admin.admin' ? ['administrator'] : [],
       exp: new Date(exp),
     };
     const id_ser = IdentityTokenPayloadSerde.serialize(id_token);

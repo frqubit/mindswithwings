@@ -5,6 +5,7 @@
         AuthFetcher,
         FetcherWithDefaultClientSettings,
     } from "$lib/fetchers";
+    import { EMAIL_RE } from "$lib/regex";
     import { localUserInfo } from "$lib/utils/user_utils.svelte";
 
     let email = $state("");
@@ -74,9 +75,10 @@
 
     <button
         onclick={attempt_signin}
+        disabled={!EMAIL_RE.test(email)}
         class="
             mt-2 self-stretch py-3
-            bg-indigo-400 text-white hover:bg-indigo-500 active:bg-indigo-400
+            bg-indigo-400 text-white hover:bg-indigo-500 active:bg-indigo-400 disabled:bg-gray-400
             font-bold text-lg rounded-2xl
         "
     >
