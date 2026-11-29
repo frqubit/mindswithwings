@@ -23,6 +23,7 @@ import {
   AdminRespondToAuthChallengeCommand,
   ForgotPasswordCommand,
   UserNotFoundException,
+  ConfirmForgotPasswordCommand,
 } from '@aws-sdk/client-cognito-identity-provider';
 import { Injectable, Logger, Module } from '@nestjs/common';
 import { CognitoJwtVerifier } from 'aws-jwt-verify';
@@ -503,7 +504,7 @@ export class AwsCognitoService {
     }
   }
 
-  forgotPasswordStep1Dev(email: string): null | Error {
+  async forgotPasswordStep1Dev(email: string): Promise<null | Error> {
     if (this.localAwsCognitoData?.userpass_pairs[email] == undefined) {
       return gen_error('user does not exist');
     }
@@ -512,6 +513,8 @@ export class AwsCognitoService {
     this.localAwsCognitoData.userpass_pairs[email].password_resetcode = code;
 
     this.logger.log(`Reset code: ${code}`);
+
+    await this.saveLocalAwsCognitoData();
 
     return null;
   }
@@ -538,6 +541,61 @@ export class AwsCognitoService {
         this.logger.error(`Error passwordResetStep1: ${e}`);
         return gen_error(`Problem with code generation for forgot password`);
       }
+    }
+  }
+
+  async forgotPasswordStep2Dev(
+    email: string,
+    newPassword: string,
+    resetcode: string,
+  ): Promise<null | Error> {
+    if (
+      this.localAwsCognitoData?.userpass_pairs[email].password_resetcode ==
+      undefined
+    ) {
+      return gen_error('user does not have a password reset code');
+    }
+
+    if (
+      this.localAwsCognitoData.userpass_pairs[email].password_resetcode !=
+      resetcode
+    ) {
+      return gen_error('incorrect password reset code');
+    }
+
+    this.localAwsCognitoData.userpass_pairs[email].password_resetcode = null;
+    this.localAwsCognitoData.userpass_pairs[email].password = newPassword;
+
+    await this.saveLocalAwsCognitoData();
+
+    return null;
+  }
+
+  public async forgotPasswordStep2(
+    email: string,
+    newPassword: string,
+    resetcode: string,
+  ): Promise<null | Error> {
+    if (this.localAwsCognitoData) {
+      return this.forgotPasswordStep2Dev(email, newPassword, resetcode);
+    }
+
+    const command = new ConfirmForgotPasswordCommand({
+      ClientId: process.env.COGNITO_CLIENT_ID,
+      Username: email,
+      ConfirmationCode: resetcode,
+      Password: newPassword,
+      SecretHash: this.generateSecretHash(email),
+    });
+
+    try {
+      await this.cognitoIp_client.send(command);
+
+      return null;
+    } catch (e) {
+      this.logger.error(`Error passwordResetStep2: ${e}`);
+
+      return gen_error('Did not fully reset forgotten password');
     }
   }
 }
