@@ -86,7 +86,7 @@
     </button>
 
     <div class="flex flex-row justify-center items-center text-sm mt-4">
-        <a href="/reset_password" class="block pr-2 border-r">
+        <a href="/forgot_password" class="block pr-2 border-r">
             Forgot Password
         </a>
         <a href="/register" class="block pl-2">I have a signup code</a>

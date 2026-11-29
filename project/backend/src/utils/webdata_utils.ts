@@ -48,6 +48,9 @@ export class WebdataSchema<const T extends readonly MappedToSerde<any>[]> {
   }
 }
 
+export type LatestWebdataSchemaT<T extends WebdataSchema<any>> =
+  T extends WebdataSchema<infer S> ? UnmappedFromSerde<LastElement<S>> : never;
+
 export type WebdataSchemaT<T extends WebdataSchema<any>> =
   T extends WebdataSchema<infer S>
     ? SerdeT<MappedToSerdeVersionables<S>[number]>

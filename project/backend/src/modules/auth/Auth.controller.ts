@@ -444,4 +444,14 @@ export class AuthController {
       return null;
     });
   }
+
+  @Decorate(Handlers.ForgotPasswordStep1)
+  async forgotPasswordStep1(
+    @Req() req: RawBodyRequest<Request>,
+    @Res() res: Response,
+  ): ControllerType<typeof Handlers.ForgotPasswordStep1> {
+    return await Handlers.SetPassword.ControllerCall(req, res, async (data) => {
+      return this.awsCognitoService.forgotPasswordStep1(data.body.email);
+    });
+  }
 }

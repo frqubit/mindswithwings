@@ -71,6 +71,14 @@ export const Handlers = {
     }),
     output: BuiltinSerdeType.nullable(BuiltinSerdeType.error),
   }),
+
+  ForgotPasswordStep1: new HandlerInfo({
+    dev_key: 'forgot_password_step1',
+    call_variant: BuiltinSerdeType.object({
+      email: BuiltinSerdeType.string,
+    }),
+    output: BuiltinSerdeType.nullable(BuiltinSerdeType.error),
+  }),
 };
 
 export const AuthFetcher = FetcherGenerator(PATH, Handlers);

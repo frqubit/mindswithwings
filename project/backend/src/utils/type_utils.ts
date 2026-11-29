@@ -40,16 +40,30 @@ export function enforce<T>(d: T) {
   return d;
 }
 
-export function map_object_values<T extends object, V>(
-  obj: T,
-  fn: (value: T[keyof T], key: keyof T) => V,
-): { [K in keyof T]: V } {
-  return Object.fromEntries(
-    Object.entries(obj).map(([key, value]) => [
-      key,
-      fn(value as T[keyof T], key as keyof T),
-    ]),
-  ) as { [K in keyof T]: V };
+// export function map_object_values<T extends object, V>(
+//   obj: T,
+//   fn: (value: T[keyof T], key: keyof T) => V,
+// ): { [K in keyof T]: V } {
+//   return Object.fromEntries(
+//     Object.entries(obj).map(([key, value]) => [
+//       key,
+//       fn(value as T[keyof T], key as keyof T),
+//     ]),
+//   ) as { [K in keyof T]: V };
+// }
+
+export function mapRecord<K extends PropertyKey, V, U>(
+  record: Record<K, V>,
+  fn: (value: V, key: K) => U,
+): Record<K, U> {
+  const result = {} as Record<K, U>;
+  for (const key in record) {
+    if (Object.prototype.hasOwnProperty.call(record, key)) {
+      result[key] = fn(record[key], key);
+    }
+  }
+
+  return result;
 }
 
 export function is_enum<E extends Record<string, string>>(
