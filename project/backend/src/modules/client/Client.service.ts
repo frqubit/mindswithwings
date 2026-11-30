@@ -86,42 +86,6 @@ export class ClientService {
 
     return client;
   }
-
-  async merge_into(to_delete: number, to_go_to: number) {
-    if (to_delete == to_go_to) {
-      return gen_error('source and target must be different');
-    }
-
-    const client_to_delete = await this.clientRepository.findOne({
-      where: { id: to_delete },
-      relations: { deposits: true, students: true },
-    });
-
-    const client_to_go_to = await this.clientRepository.findOne({
-      where: { id: to_go_to },
-      relations: { deposits: true, students: true },
-    });
-
-    if (!client_to_delete || !client_to_go_to) {
-      return gen_error("One or both clients don't exist");
-    }
-
-    if (!client_to_delete.active || !client_to_go_to.active) {
-      return gen_error('One or both clients is inactive');
-    }
-
-    for (const student of client_to_delete.students) {
-      student.client = client_to_go_to;
-      await this.studentRepository.save(student);
-    }
-
-    for (const deposit of client_to_delete.deposits) {
-      deposit.client = client_to_go_to;
-      await this.depositRepository.save(deposit);
-    }
-
-    await this.clientRepository.remove(client_to_delete);
-  }
 }
 
 @Module({

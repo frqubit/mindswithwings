@@ -535,20 +535,4 @@ export class ClientController {
       });
     });
   }
-
-  @Decorate(Handlers.MergeInto)
-  async MergeInto(
-    @Req() req: RawBodyRequest<Request>,
-    @Res() res: Response,
-  ): ControllerType<typeof Handlers.MergeInto> {
-    return await Handlers.MergeInto.ControllerCall(req, res, async (data) => {
-      return execute_if_administrator(this.authService, req, res, async () => {
-        const output = await this.clientService.merge_into(
-          data.params.source,
-          data.params.target,
-        );
-        return output || null;
-      });
-    });
-  }
 }

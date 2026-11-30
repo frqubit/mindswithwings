@@ -174,16 +174,6 @@ export const Handlers = {
     params: { id: BuiltinSerdeType.number },
     output: BuiltinSerdeType.fallible(ClientValue),
   }),
-
-  MergeInto: new HandlerInfo({
-    dev_key: 'merge_into',
-    call_variant: 'GET',
-    params: {
-      source: BuiltinSerdeType.number,
-      target: BuiltinSerdeType.number,
-    },
-    output: BuiltinSerdeType.nullable(BuiltinSerdeType.error),
-  }),
 };
 
 export const ClientFetcher = FetcherGenerator(PATH, Handlers);

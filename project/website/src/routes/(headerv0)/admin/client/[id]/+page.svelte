@@ -126,14 +126,14 @@
                     />
                 {/if}
 
-                <a href={`/admin/client/${params.id}/merge`}>Merge</a>
                 <button
                     onclick={async () => {
                         if (renaming && data.client.name != new_name)
                             await save_rename();
                         else renaming = !renaming;
                     }}
-                    >{renaming
+                >
+                    {renaming
                         ? data.client.name == new_name
                             ? "Cancel"
                             : "Save"
@@ -142,11 +142,9 @@
             {/if}
 
             <form method="POST" action="?/toggleActive" class="ml-auto">
-                <button
-                    >{data.client.active
-                        ? "Set inactive"
-                        : "Set active"}</button
-                >
+                <button>
+                    {data.client.active ? "Set inactive" : "Set active"}
+                </button>
             </form>
 
             <form method="POST" action="?/delete" class="ml-auto">
@@ -176,12 +174,14 @@
                 <tbody>
                     {#each data.deposits as deposit}
                         <tr>
-                            <td
-                                ><a
+                            <td>
+                                <a
                                     href={`/admin/deposit/${deposit.id}`}
-                                    class="text-blue-700">{deposit.date}</a
-                                ></td
-                            >
+                                    class="text-blue-700"
+                                >
+                                    {deposit.date}
+                                </a>
+                            </td>
                             <td>${deposit.cents / 100}</td>
                         </tr>
                     {/each}
@@ -207,12 +207,14 @@
                 <tbody>
                     {#each data.future_sessions as session, i}
                         <tr>
-                            <td
-                                ><a
+                            <td>
+                                <a
                                     href={`/admin/session/${session.id}`}
-                                    class="text-blue-700">{session.date}</a
-                                ></td
-                            >
+                                    class="text-blue-700"
+                                >
+                                    {session.date}
+                                </a>
+                            </td>
                             <td>{session.minutes / 60}</td>
                             <td class="pl-8">
                                 {#if i == 0}
@@ -265,24 +267,27 @@
                                   ? "bg-blue-200"
                                   : ""}
                         >
-                            <td
-                                ><a
+                            <td>
+                                <a
                                     href={`/admin/session/${session.id}`}
-                                    class="text-blue-700">{session.date}</a
-                                ></td
-                            >
+                                    class="text-blue-700"
+                                >
+                                    {session.date}
+                                </a>
+                            </td>
                             <td
                                 class={session.completed ==
                                 SessionCompletion.LATECANCEL
                                     ? "text-red-600 font-bold"
                                     : ""}
-                                >{(session.minutes /
+                            >
+                                {(session.minutes /
                                     (60 * session.students.length)) *
                                     (session.completed ==
                                     SessionCompletion.LATECANCEL
                                         ? 0.5
-                                        : 1)}</td
-                            >
+                                        : 1)}
+                            </td>
                         </tr>
                     {/each}
 
