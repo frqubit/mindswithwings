@@ -330,7 +330,10 @@ export class AwsCognitoService {
       UserPoolId: process.env.COGNITO_USER_POOL_ID,
       Username: email,
       TemporaryPassword: temporaryPassword,
-      UserAttributes: [{ Name: 'email', Value: email }],
+      UserAttributes: [
+        { Name: 'email', Value: email },
+        { Name: 'email_verified', Value: 'true' },
+      ],
       DesiredDeliveryMediums: ['EMAIL'],
     });
 
@@ -520,7 +523,7 @@ export class AwsCognitoService {
   }
 
   public async forgotPasswordStep1(email: string): Promise<null | Error> {
-    if (this.localAwsCognitoData) {
+    if (this.localAwsCognitoData && !FORCE_COGNITO) {
       return this.forgotPasswordStep1Dev(email);
     }
 
@@ -534,11 +537,11 @@ export class AwsCognitoService {
       await this.cognitoIp_client.send(command);
       return null;
     } catch (e) {
+      this.logger.error(`Error passwordResetStep1: ${e}`);
       if (e instanceof UserNotFoundException) {
         // Don't let the user know
         return null;
       } else {
-        this.logger.error(`Error passwordResetStep1: ${e}`);
         return gen_error(`Problem with code generation for forgot password`);
       }
     }
@@ -576,7 +579,7 @@ export class AwsCognitoService {
     newPassword: string,
     resetcode: string,
   ): Promise<null | Error> {
-    if (this.localAwsCognitoData) {
+    if (this.localAwsCognitoData && !FORCE_COGNITO) {
       return this.forgotPasswordStep2Dev(email, newPassword, resetcode);
     }
 

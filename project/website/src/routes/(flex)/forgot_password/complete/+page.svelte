@@ -27,7 +27,9 @@
                 Reset your password
             </h1>
 
-            <ResetPassword2Form {code} />
+            {#if code}
+                <ResetPassword2Form {code} />
+            {/if}
         </div>
     </div>
 </div>
