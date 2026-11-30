@@ -5,6 +5,12 @@ import { Repository } from 'typeorm';
 import { Error, gen_error } from '../Error';
 import { Student } from '@/src/entities/Student';
 import { ClientService, ClientServiceModule } from '../client/Client.service';
+import {
+  CacheService,
+  CacheServiceModule,
+  RootCache,
+  SubCache,
+} from '../cache/Cache.service';
 
 type DepositServiceCreateData = {
   client_id: number;
@@ -14,11 +20,16 @@ type DepositServiceCreateData = {
 
 @Injectable()
 export class DepositService {
+  private cache_Client: SubCache<RootCache, 'Client'>;
+
   constructor(
     @InjectRepository(Deposit)
     private depositRepository: Repository<Deposit>,
     private clientService: ClientService,
-  ) {}
+    private cacheService: CacheService,
+  ) {
+    this.cache_Client = this.cacheService.rootCache().sub('Client');
+  }
 
   async create(data: DepositServiceCreateData): Promise<Deposit | Error> {
     const client = await this.clientService.findOne(data.client_id);
@@ -31,6 +42,7 @@ export class DepositService {
       return gen_error('Client must not be inactive');
     }
 
+    this.cache_Client.sub('Balance').invalidate(client.id);
     return this.depositRepository.save(
       Deposit.create({
         ...data,
@@ -40,6 +52,14 @@ export class DepositService {
   }
 
   async remove(id: number): Promise<void> {
+    const deposit = await this.depositRepository.findOne({
+      where: { id },
+      relations: { client: true },
+    });
+
+    if (deposit === null) return;
+
+    this.cache_Client.sub('Balance').invalidate(deposit.client.id);
     await this.depositRepository.delete(id);
   }
 
@@ -64,7 +84,11 @@ export class DepositService {
 }
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Deposit, Student]), ClientServiceModule],
+  imports: [
+    TypeOrmModule.forFeature([Deposit, Student]),
+    ClientServiceModule,
+    CacheServiceModule,
+  ],
   providers: [DepositService],
   exports: [DepositService],
 })

@@ -37,6 +37,12 @@ import {
 } from '@/src/webdata/session_note';
 import { SerdeT } from '@/src/utils/serde_utils';
 import { C_ASCENDING, C_DESCENDING } from '@/src/utils/constants';
+import {
+  CacheService,
+  CacheServiceModule,
+  RootCache,
+  SubCache,
+} from '../cache/Cache.service';
 
 const MS_IN_WEEK = 1000 * 60 * 60 * 24 * 7;
 
@@ -52,6 +58,7 @@ type SessionServiceCreateData = {
 @Injectable()
 export class SessionService {
   private logger: Logger = new Logger('SessionService');
+  private cache_Client: SubCache<RootCache, 'Client'>;
 
   constructor(
     @InjectRepository(Session)
@@ -60,7 +67,10 @@ export class SessionService {
     private mmSessionStudentRepository: Repository<MmSessionStudent>,
     private studentService: StudentService,
     private webdataService: WebDataService,
-  ) {}
+    private cacheService: CacheService,
+  ) {
+    this.cache_Client = this.cacheService.rootCache().sub('Client');
+  }
 
   async create(data: SessionServiceCreateData): Promise<Session | Error> {
     const student = await this.studentService.findOne(data.student_id);
@@ -95,8 +105,10 @@ export class SessionService {
       where: { id },
       relations: { students_r: { student: { client: true } } },
     });
+
     if (session) {
       for (const mm of session.students_r) {
+        this.cache_Client.sub('Balance').invalidate(mm.student.client.id);
         await this.mmSessionStudentRepository.remove(mm);
       }
       await this.sessionRepository.delete(id);
@@ -282,6 +294,9 @@ export class SessionService {
       session.completed = variant;
       session.every = 0;
       await this.sessionRepository.save(session);
+      for (const student of session.students_r.map((sr) => sr.student)) {
+        this.cache_Client.sub('Balance').invalidate(student.client.id);
+      }
 
       if (nextSession != null) {
         Logger.log('MAKING NEXT');
@@ -319,6 +334,10 @@ export class SessionService {
     });
     if (session === null) {
       return gen_error("This session doesn't exist!");
+    }
+
+    for (const student of session.students_r.map((sr) => sr.student)) {
+      this.cache_Client.sub('Balance').invalidate(student.client.id);
     }
 
     if (session.every > 0) {
@@ -584,6 +603,8 @@ export class SessionService {
       return gen_error("student or session doesn't exist");
     }
 
+    this.cache_Client.sub('Balance').invalidate(student.client.id);
+
     const mmSessionStudent = MmSessionStudent.create({ session, student });
     await this.mmSessionStudentRepository.save(mmSessionStudent);
   }
@@ -610,6 +631,8 @@ export class SessionService {
     if (session.students_r.length == 1) {
       return gen_error('cannot remove last student!');
     }
+
+    this.cache_Client.sub('Balance').invalidate(mm.student.client.id);
 
     await this.mmSessionStudentRepository.remove(mm);
   }
@@ -855,6 +878,7 @@ export class SessionService {
     StudentServiceModule,
     ClientServiceModule,
     WebDataServiceModule,
+    CacheServiceModule,
   ],
   providers: [SessionService],
   exports: [SessionService],

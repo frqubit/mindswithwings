@@ -24,20 +24,24 @@ import {
 import { SessionCompletion } from '@/src/entities/Session.enum';
 import dayjs from 'dayjs';
 import { pad2zeros } from '@/src/utils/format_utils';
-import { repeat_dates_weekly } from '@/src/utils/session_utils';
 import { C_MYSELF } from '@/src/utils/constants';
+import { CacheService, RootCache, SubCache } from '../cache/Cache.service';
 
 @Controller(PATH)
 @UseGuards(AuthGuard)
 export class ClientController {
   private logger: Logger = new Logger('Client');
+  private cache_Client: SubCache<RootCache, 'Client'>;
 
   constructor(
     private readonly clientService: ClientService,
     private readonly depositService: DepositService,
     private readonly sessionService: SessionService,
     private readonly authService: AuthService,
-  ) {}
+    private readonly cacheService: CacheService,
+  ) {
+    this.cache_Client = this.cacheService.rootCache().sub('Client');
+  }
 
   @Decorate(Handlers.FindAll)
   async findAll(
@@ -495,7 +499,13 @@ export class ClientController {
 
             if (!client_id) return 0;
 
-            return this.balance_calculation(client_id);
+            const cacheHit = this.cache_Client.sub('Balance').get(client_id);
+            if (cacheHit !== null) return cacheHit;
+
+            const balance = await this.balance_calculation(client_id);
+            this.cache_Client.sub('Balance').set(client_id, balance);
+
+            return balance;
           },
           (authTkn) => {
             return (

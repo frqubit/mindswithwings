@@ -8,10 +8,17 @@ import { Student } from '@/src/entities/Student';
 import { Request } from 'express';
 import { AuthProblem } from '@/src/utils/auth_utils';
 import { AuthService, AuthServiceModule } from '../auth/Auth.service';
+import {
+  CacheService,
+  CacheServiceModule,
+  RootCache,
+  SubCache,
+} from '../cache/Cache.service';
 
 @Injectable()
 export class ClientService {
   private logger: Logger = new Logger('ClientService');
+  private cache_Client: SubCache<RootCache, 'Client'>;
 
   constructor(
     @InjectRepository(Client)
@@ -21,7 +28,10 @@ export class ClientService {
     @InjectRepository(Deposit)
     private depositRepository: Repository<Deposit>,
     private readonly authService: AuthService,
-  ) {}
+    private readonly cacheService: CacheService,
+  ) {
+    this.cache_Client = cacheService.rootCache().sub('Client');
+  }
 
   create(data: ClientCreateData): Promise<Client> {
     return this.clientRepository.save(Client.create(data));
@@ -118,6 +128,7 @@ export class ClientService {
   imports: [
     TypeOrmModule.forFeature([Client, Deposit, Student]),
     AuthServiceModule,
+    CacheServiceModule,
   ],
   providers: [ClientService],
   exports: [ClientService],

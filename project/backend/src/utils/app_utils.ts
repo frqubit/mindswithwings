@@ -13,6 +13,7 @@ import { Student } from '../entities/Student';
 import { MmSessionStudent } from '../entities/MmSessionStudent';
 import { Client } from '../entities/Client';
 import { MeetModule } from '../modules/meet/Meet.module';
+import { CacheModule } from '../modules/cache/Cache.module';
 
 const APP_MODULES = [
   StudentModule,
@@ -22,6 +23,7 @@ const APP_MODULES = [
   ClientModule,
   AuthModule,
   MeetModule,
+  CacheModule,
 ];
 
 const ENV_MODULE = ConfigModule.forRoot({
