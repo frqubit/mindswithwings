@@ -1,9 +1,15 @@
 import { Logger } from '@nestjs/common';
 import { Serde, SerdeT, SerFailure } from './serde_utils';
+import { MS_IN } from './session_utils';
+
+interface CacheRecord<V> {
+  value: V;
+  exp: number; // timestamp
+}
 
 export class Cache<V, KS extends Serde<any>> {
   private readonly key_serde: KS;
-  private cache_data: Record<string, V>;
+  private cache_data: Record<string, CacheRecord<V>>;
   private logger: Logger = new Logger('_Cache');
 
   public constructor(key_serde: KS) {
@@ -35,10 +41,10 @@ export class Cache<V, KS extends Serde<any>> {
     if (serialized === null) return null;
 
     const val = this.cache_data[serialized];
-    if (val) {
+    if (val && val.exp > Date.now()) {
       this.logger.log('cache hit');
 
-      return val;
+      return val.value;
     } else {
       return null;
     }
@@ -48,7 +54,11 @@ export class Cache<V, KS extends Serde<any>> {
     const serialized = this.serialize_key(k);
     if (serialized === null) return null;
 
-    this.cache_data[serialized] = v;
+    this.cache_data[serialized] = {
+      value: v,
+      // Cache values expire after 3 minutes
+      exp: Date.now() + MS_IN.minute * 3,
+    };
   }
 
   public invalidate(k: SerdeT<KS>) {
