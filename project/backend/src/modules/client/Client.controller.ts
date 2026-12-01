@@ -446,6 +446,10 @@ export class ClientController {
             });
           }
 
+          if (charges.length == 0) {
+            return null;
+          }
+
           return {
             charges,
             month_number: (last_invoice_month + 1) % 12,

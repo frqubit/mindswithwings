@@ -522,12 +522,14 @@ export class SessionService {
     }
 
     if (C_DESCENDING.matches(filter.order)) {
+      // [latest, second latest, ...., earliest] going backwards
       return reversed_repeat_dates_until(
         output,
         filter.max_count || 20,
         filter.end,
       );
     } else {
+      // [earliest, second earliest, ...., latest]
       return repeat_dates_until(output, filter.max_count || 20, filter.end);
     }
   }
@@ -819,11 +821,32 @@ export class SessionService {
     }
 
     if (sessions.length == 0) {
-      return {
-        sessions: [],
-        prev_pagecode: '',
-        next_pagecode: '',
-      };
+      if (page_code === '') {
+        // Get the last five sessions and get the earliest of those, set that to the page code
+        const result = await this.findAllByFilter({
+          client_id: clientid,
+          end: dayjs().toDate(),
+          order: C_DESCENDING,
+          max_count: 5,
+        });
+        if ('error' in result) {
+          return gen_error(
+            `get_calendar_page illogically failed with empty page code #2`,
+          );
+        }
+
+        const earliest = result[0];
+        return await this.get_calendar_page(
+          clientid,
+          `${earliest.date.getTime() - 1}`,
+        );
+      } else {
+        return {
+          sessions: [],
+          prev_pagecode: '',
+          next_pagecode: '',
+        };
+      }
     }
 
     if (page_code.startsWith('--')) {

@@ -5,19 +5,14 @@
     import {
         FetcherWithDefaultClientSettings,
         ClientFetcher,
-        SessionFetcher,
     } from "$lib/fetchers";
     import { cents_to_dollar_string } from "$lib/utils/display_utils";
     import { ClientPromise } from "$lib/utils/promise_utils";
     import {
-        get_next_month,
         month_string_from_getMonth,
         shortdate_string_from_date,
     } from "$lib/utils/time_utils";
-    import { localUserInfo } from "$lib/utils/user_utils.svelte";
     import { setTitle } from "$lib/components/layout/PageTitle.svelte";
-
-    const userInfoPromise = localUserInfo();
 
     const pastInvoicesPromise = new ClientPromise(async () => {
         const fetcher = FetcherWithDefaultClientSettings(ClientFetcher);
@@ -71,7 +66,7 @@
                 Next invoice on ...
             {:then nextInvoice}
                 {#if nextInvoice == null}
-                    No invoice calculated
+                    No invoice upcoming
                 {:else}
                     Next invoice on
                     {month_string_from_getMonth(nextInvoice?.month_number)} 1st
@@ -93,12 +88,14 @@
             {/await}
         </span>
         {#await nextInvoicePromise.resolver then nextInvoice}
-            <button
-                class="text-blue-500 hover:text-blue-700 active:text-blue-500 select-none"
-                onclick={() => (showInvoiceDetails = !showInvoiceDetails)}
-            >
-                {showInvoiceDetails ? "Hide Details" : "Show Details"}
-            </button>
+            {#if nextInvoice != null}
+                <button
+                    class="text-blue-500 hover:text-blue-700 active:text-blue-500 select-none"
+                    onclick={() => (showInvoiceDetails = !showInvoiceDetails)}
+                >
+                    {showInvoiceDetails ? "Hide Details" : "Show Details"}
+                </button>
+            {/if}
         {/await}
     </div>
 </div>
