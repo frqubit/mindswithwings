@@ -21,7 +21,6 @@ import {
   TooManyRequestsException,
   PasswordResetRequiredException,
   AdminRespondToAuthChallengeCommand,
-  ForgotPasswordCommand,
   UserNotFoundException,
   ConfirmForgotPasswordCommand,
   AdminSetUserPasswordCommand,
@@ -178,7 +177,8 @@ export class AwsCognitoService {
       const aws = await this.idVerifier.verify(id);
 
       return {
-        username: aws['cognito:username'],
+        // For some reason this isn't in the verify type?
+        username: aws.email as string,
         groups: aws['cognito:groups'] ?? [],
         exp: new Date(aws.exp * 1000),
       };
@@ -312,7 +312,9 @@ export class AwsCognitoService {
 
   async createUserFromEmail(email: string) {
     const temporaryPassword =
-      'Pw!' + (Math.random() + 1).toString(36).substring(2);
+      'Pw!7' + (Math.random() + 1).toString(36).substring(2);
+
+    if (DEV) this.logger.log(`Temporary password: ${temporaryPassword}`);
 
     const command = new AdminCreateUserCommand({
       UserPoolId: process.env.COGNITO_USER_POOL_ID,
@@ -329,7 +331,7 @@ export class AwsCognitoService {
       const res = await this.cognitoIp_client.send(command);
 
       if (res.User) {
-        return res.User.Username!;
+        return email;
       } else {
         Logger.log('HUH');
         return null;
