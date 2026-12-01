@@ -10,7 +10,6 @@
     }
     let { code }: SetPasswordFormProps = $props();
 
-    let email = $state("");
     let password1 = $state("");
     let password2 = $state("");
 
@@ -58,7 +57,6 @@
         const fetcher = FetcherWithDefaultClientSettings(AuthFetcher);
         const result = await fetcher.ForgotPasswordStep2({
             body: {
-                email,
                 newPassword: password1,
                 code,
             },
@@ -73,15 +71,6 @@
 </script>
 
 <div class="flex flex-col justify-start items-center self-stretch">
-    <div class="flex flex-col justify-start items-start self-stretch">
-        <span class="block ml-3">Email</span>
-        <input
-            bind:value={email}
-            type="text"
-            class="border border-gray-400 rounded-lg self-stretch text-xl px-4 py-2"
-        />
-    </div>
-
     <div class="flex flex-col justify-start items-start self-stretch mt-2">
         <div
             class="flex self-stretch flex-col sm:flex-row justify-start sm:justify-between items-start sm:items-center"

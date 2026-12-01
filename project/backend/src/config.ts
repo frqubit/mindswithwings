@@ -22,3 +22,5 @@ export const MORE_ENV_FILE = DEV ? '.env.local' : '.env';
 export const COGNITO_CLIENT_ID = DEV
   ? 'ug218asd0vm7sjjjt65hh6dlj'
   : '2cq5ns7arvn12i9ll973hdj0f9';
+
+export const EMAIL_DOMAIN = 'mindswithwings.com';

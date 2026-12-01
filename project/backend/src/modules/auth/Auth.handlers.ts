@@ -83,7 +83,6 @@ export const Handlers = {
   ForgotPasswordStep2: new HandlerInfo({
     dev_key: 'forgot_password_step2',
     call_variant: BuiltinSerdeType.object({
-      email: BuiltinSerdeType.string,
       code: BuiltinSerdeType.string,
       newPassword: BuiltinSerdeType.string,
     }),

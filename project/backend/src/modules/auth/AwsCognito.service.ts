@@ -24,6 +24,7 @@ import {
   ForgotPasswordCommand,
   UserNotFoundException,
   ConfirmForgotPasswordCommand,
+  AdminSetUserPasswordCommand,
 } from '@aws-sdk/client-cognito-identity-provider';
 import { Injectable, Logger, Module } from '@nestjs/common';
 import { CognitoJwtVerifier } from 'aws-jwt-verify';
@@ -35,6 +36,7 @@ import { writeFile } from 'node:fs/promises';
 import { type Error, gen_error } from '../Error';
 import { SignInResult } from './Auth.handlers';
 import { mapRecord } from '@/src/utils/type_utils';
+import { SESv2Client } from '@aws-sdk/client-sesv2';
 
 interface AuthTokenPayload {
   // Are we passing an auth code or a refresh token
@@ -86,26 +88,19 @@ export type IdentityTokenPayload = WebdataSchemaT<
 
 const LocalAwsCognitoData = new WebdataSchema([
   {
-    userpass_pairs: BuiltinSerdeType.map(BuiltinSerdeType.string),
-  },
-  {
-    version: BuiltinSerdeType.constant(2),
+    version: BuiltinSerdeType.constant(1),
     userpass_pairs: BuiltinSerdeType.map(
       BuiltinSerdeType.object({
         password: BuiltinSerdeType.string,
-        password_resetcode: BuiltinSerdeType.nullable(BuiltinSerdeType.string),
       }),
     ),
   },
 ]);
 type LocalAwsCognitoData = LatestWebdataSchemaT<typeof LocalAwsCognitoData>;
 const _EmptyLocalAwsCognitoData: LocalAwsCognitoData = {
-  version: 2,
+  version: 1,
   userpass_pairs: {
-    'admin@admin.admin': {
-      password: 'admin',
-      password_resetcode: null,
-    },
+    'admin@admin.admin': { password: 'admin' },
   },
 };
 
@@ -113,8 +108,10 @@ const _EmptyLocalAwsCognitoData: LocalAwsCognitoData = {
 export class AwsCognitoService {
   public accessVerifier: CognitoJwtVerifierSingleUserPool<VerifierAccessToken>;
   public idVerifier: CognitoJwtVerifierSingleUserPool<VerifierIdToken>;
-  private cognitoIp_client: CognitoIdentityProviderClient;
   private logger: Logger = new Logger('AwsCognito');
+
+  // aws clients
+  private cognitoIp_client: CognitoIdentityProviderClient;
 
   // Only on local development server
   private localAwsCognitoData: LocalAwsCognitoData | null = null;
@@ -144,14 +141,6 @@ export class AwsCognitoService {
           this.localAwsCognitoData = _EmptyLocalAwsCognitoData;
         } else if ('version' in deres) {
           this.localAwsCognitoData = deres;
-        } else {
-          this.localAwsCognitoData = {
-            version: 2,
-            userpass_pairs: mapRecord(deres.userpass_pairs, (v) => ({
-              password: v,
-              password_resetcode: null,
-            })),
-          };
         }
       } else {
         this.localAwsCognitoData = _EmptyLocalAwsCognitoData;
@@ -313,7 +302,6 @@ export class AwsCognitoService {
 
     this.localAwsCognitoData.userpass_pairs[email] = {
       password: temporaryPassword,
-      password_resetcode: null,
     };
     this.logger.log('Temporary password: ' + temporaryPassword);
 
@@ -507,98 +495,37 @@ export class AwsCognitoService {
     }
   }
 
-  async forgotPasswordStep1Dev(email: string): Promise<null | Error> {
-    if (this.localAwsCognitoData?.userpass_pairs[email] == undefined) {
-      return gen_error('user does not exist');
+  force_setPasswordDev(email: string, password: string): null | Error {
+    if (!this.localAwsCognitoData?.userpass_pairs[email]) {
+      return gen_error('cannot find user');
     }
 
-    const code = 'Code!' + (Math.random() + 1).toString(36).substring(2);
-    this.localAwsCognitoData.userpass_pairs[email].password_resetcode = code;
-
-    this.logger.log(`Reset code: ${code}`);
-
-    await this.saveLocalAwsCognitoData();
+    this.localAwsCognitoData.userpass_pairs[email].password = password;
 
     return null;
   }
 
-  public async forgotPasswordStep1(email: string): Promise<null | Error> {
-    if (this.localAwsCognitoData && !FORCE_COGNITO) {
-      return this.forgotPasswordStep1Dev(email);
+  async force_setPassword(
+    email: string,
+    password: string,
+  ): Promise<null | Error> {
+    if (DEV && !FORCE_COGNITO) {
+      return this.force_setPasswordDev(email, password);
     }
 
-    const command = new ForgotPasswordCommand({
-      ClientId: process.env.COGNITO_CLIENT_ID,
+    const command = new AdminSetUserPasswordCommand({
+      UserPoolId: process.env.COGNITO_USER_POOL_ID,
       Username: email,
-      SecretHash: this.generateSecretHash(email),
+      Password: password,
+      Permanent: true,
     });
 
     try {
       await this.cognitoIp_client.send(command);
       return null;
     } catch (e) {
-      this.logger.error(`Error passwordResetStep1: ${e}`);
-      if (e instanceof UserNotFoundException) {
-        // Don't let the user know
-        return null;
-      } else {
-        return gen_error(`Problem with code generation for forgot password`);
-      }
-    }
-  }
-
-  async forgotPasswordStep2Dev(
-    email: string,
-    newPassword: string,
-    resetcode: string,
-  ): Promise<null | Error> {
-    if (
-      this.localAwsCognitoData?.userpass_pairs[email].password_resetcode ==
-      undefined
-    ) {
-      return gen_error('user does not have a password reset code');
-    }
-
-    if (
-      this.localAwsCognitoData.userpass_pairs[email].password_resetcode !=
-      resetcode
-    ) {
-      return gen_error('incorrect password reset code');
-    }
-
-    this.localAwsCognitoData.userpass_pairs[email].password_resetcode = null;
-    this.localAwsCognitoData.userpass_pairs[email].password = newPassword;
-
-    await this.saveLocalAwsCognitoData();
-
-    return null;
-  }
-
-  public async forgotPasswordStep2(
-    email: string,
-    newPassword: string,
-    resetcode: string,
-  ): Promise<null | Error> {
-    if (this.localAwsCognitoData && !FORCE_COGNITO) {
-      return this.forgotPasswordStep2Dev(email, newPassword, resetcode);
-    }
-
-    const command = new ConfirmForgotPasswordCommand({
-      ClientId: process.env.COGNITO_CLIENT_ID,
-      Username: email,
-      ConfirmationCode: resetcode,
-      Password: newPassword,
-      SecretHash: this.generateSecretHash(email),
-    });
-
-    try {
-      await this.cognitoIp_client.send(command);
-
-      return null;
-    } catch (e) {
-      this.logger.error(`Error passwordResetStep2: ${e}`);
-
-      return gen_error('Did not fully reset forgotten password');
+      this.logger.error(e);
+      return gen_error('cannot reset password with admin');
     }
   }
 }

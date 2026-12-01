@@ -451,7 +451,7 @@ export class AuthController {
     @Res() res: Response,
   ): ControllerType<typeof Handlers.ForgotPasswordStep1> {
     return await Handlers.SetPassword.ControllerCall(req, res, async (data) => {
-      return this.awsCognitoService.forgotPasswordStep1(data.body.email);
+      return this.authService.forgotPasswordStep1(data.body.email);
     });
   }
 
@@ -464,8 +464,7 @@ export class AuthController {
       req,
       res,
       async (data) => {
-        return this.awsCognitoService.forgotPasswordStep2(
-          data.body.email,
+        return this.authService.forgotPasswordStep2(
           data.body.newPassword,
           data.body.code,
         );

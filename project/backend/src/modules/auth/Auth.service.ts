@@ -20,6 +20,8 @@ import {
   IdentityTokenPayload,
 } from './AwsCognito.service';
 import crypto from 'node:crypto';
+import { SendEmailCommand, SESv2Client } from '@aws-sdk/client-sesv2';
+import { EMAIL_DOMAIN, WEBSITE_URI } from '@/src/config';
 
 interface RsaKeys {
   public_key: forge.pki.PublicKey;
@@ -30,12 +32,17 @@ interface RsaKeys {
 export class AuthService {
   private logger: Logger = new Logger('Auth');
   private rsa_keys: RsaKeys | null = null;
+  private ses_client: SESv2Client;
 
   constructor(
     @InjectRepository(Client)
     private clientRepository: Repository<Client>,
     private readonly awsCognitoService: AwsCognitoService,
-  ) {}
+  ) {
+    this.ses_client = new SESv2Client({
+      useDualstackEndpoint: true,
+    });
+  }
 
   async getMyUserInfo(req: Request): Promise<LatestUserInfoFormat | null> {
     const authTkn = await this.getAuthToken(req);
@@ -358,6 +365,70 @@ export class AuthService {
     await this.clientRepository.save(client);
 
     return null;
+  }
+
+  public async forgotPasswordStep1(email: string): Promise<null | Error> {
+    const client = await this.clientRepository.findOneBy({
+      user_account: email,
+    });
+
+    if (!client) {
+      return gen_error('user does not exist');
+    }
+
+    const code = 'Code' + (Math.random() + 1).toString(36).substring(2);
+    client.userpass = crypto.hash('sha256', code, 'hex');
+    await this.clientRepository.save(client);
+
+    const reset_link = `${WEBSITE_URI}/forgot_password/complete?code=${code}`;
+
+    const command = new SendEmailCommand({
+      FromEmailAddress: `noreply@${EMAIL_DOMAIN}`,
+      Destination: {
+        ToAddresses: [email],
+      },
+      Content: {
+        Simple: {
+          Body: {
+            Html: {
+              Data: `<span>Click <a href=${reset_link}>here</a> to reset your password`,
+              Charset: 'UTF-8',
+            },
+          },
+          Subject: {
+            Data: 'Reset your password',
+            Charset: 'UTF-8',
+          },
+        },
+      },
+    });
+
+    try {
+      await this.ses_client.send(command);
+      return null;
+    } catch (e) {
+      this.logger.error(`Error passwordResetStep1: ${e}`);
+      return gen_error('cannot send reset password email');
+    }
+  }
+
+  public async forgotPasswordStep2(
+    newPassword: string,
+    resetcode: string,
+  ): Promise<null | Error> {
+    const resetCodeHash = crypto.hash('sha256', resetcode, 'hex');
+    const client = await this.clientRepository.findOneBy({
+      userpass: resetCodeHash,
+    });
+    if (!client || !client.user_account) {
+      return gen_error('reset code is invalid');
+    }
+
+    client.userpass = undefined;
+    return this.awsCognitoService.force_setPassword(
+      client.user_account,
+      newPassword,
+    );
   }
 }
 
