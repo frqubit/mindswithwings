@@ -71,13 +71,13 @@ export const actions: Actions = {
 
     await clientFetcher.Remove({ params: { id: +params.id } });
 
-    throw redirect(303, "/student");
+    throw redirect(303, "/admin/client");
   },
   toggleActive: async ({ fetch, params, url }) => {
     const clientFetcher = ClientFetcher(fetch, url);
 
     await clientFetcher.ToggleActive({ params: { id: +params.id } });
 
-    throw redirect(303, `/student/${params.id}`);
+    throw redirect(303, `/admin/client/${params.id}`);
   },
 };
