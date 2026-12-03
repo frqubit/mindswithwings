@@ -1,6 +1,5 @@
-import { start } from 'node:repl';
 import { type Error } from '../modules/Error';
-import { Logger } from '@nestjs/common';
+import { ErrorCode } from './errorcode';
 
 export interface Serde<T> {
   ser: (v: T) => string | SerFailure;
@@ -148,6 +147,34 @@ function gen_builtin_serde_type() {
           ? { error: 'error', message: v.slice(3) }
           : new DeFailure(`not an error: ${v}`),
     ),
+    error_code: <E extends ErrorCode<any>[]>(...codes: E) =>
+      gen_serde<E[number]>(
+        (v) => {
+          for (let i = 0; i < codes.length; i++) {
+            if (v.code == codes[i].code) {
+              return `%ECEnum%${i}`;
+            }
+          }
+          return new SerFailure('Not in error code set');
+        },
+        (v) => {
+          if (!v.startsWith('%ECEnum%'))
+            return new DeFailure('Not an error code');
+
+          const idx_str = v.slice(8);
+          if (!/^[0-9]+$/.test(idx_str))
+            return new DeFailure('Not an indexed error code');
+
+          const idx = +idx_str;
+
+          if (idx < 0 || idx >= codes.length)
+            return new DeFailure(
+              'Error code index out of range, got ' + idx_str,
+            );
+
+          return codes[idx];
+        },
+      ),
     array: <T extends Serde<any>>(t: T) =>
       gen_serde<SerdeT<T>[]>(
         (v) => {
