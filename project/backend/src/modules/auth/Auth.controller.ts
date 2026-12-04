@@ -16,7 +16,7 @@ import type { Request, Response } from 'express';
 import { DEV, E2E, WEBSITE_URI } from '@/src/config';
 import { FORCE_COGNITO } from '@/src/config-serveronly';
 import dayjs from 'dayjs';
-import Handlers, { SignInResult } from './Auth.handlers';
+import Handlers from './Auth.handlers';
 import { Decorate } from '@/src/utils/controller_utils';
 import {
   ControllerCallUtils,
@@ -25,8 +25,6 @@ import {
 import { AuthProblem, execute_if_administrator } from '@/src/utils/auth_utils';
 import { AnyVersion as AnyAuthTokenVersion } from '@/src/webdata/auth_token';
 import { SerFailure } from '@/src/utils/serde_utils';
-import { gen_error } from '../Error';
-import { is_enum } from '@/src/utils/type_utils';
 
 @Controller('auth')
 export class AuthController {
@@ -407,20 +405,16 @@ export class AuthController {
       req,
       res,
       async (data) => {
-        const { result, session } =
-          await this.awsCognitoService.signInWithEmail(
-            data.body.email,
-            data.body.password,
-          );
+        const { tokens, code } = await this.awsCognitoService.signInWithEmail(
+          data.body.email,
+          data.body.password,
+        );
 
-        if (is_enum(result, SignInResult))
-          return { result: result as SignInResult, session };
+        if (tokens) {
+          await this.set_tokens(tokens, data.utils);
+        }
 
-        const auth_cookies = result as Tokens;
-
-        await this.set_tokens(auth_cookies, data.utils);
-
-        return { result: SignInResult.SUCCESS, session: null };
+        return code;
       },
     );
   }

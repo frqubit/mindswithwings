@@ -38,3 +38,64 @@ export class ErrorCode<N extends number> extends ConstantValue<N> {
     return false;
   }
 }
+
+interface StatefulErrorCode_ForExport<N extends number, T> {
+  __instanceof(): StatefulErrorCode<N, T>;
+  gen(data: T): StatefulErrorCode<N, T>;
+  matches(v: any): v is StatefulErrorCode<N, T>;
+}
+
+export class StatefulErrorCode<N extends number, T> extends ErrorCode<N> {
+  private _state: T | undefined = undefined;
+
+  private constructor(code: N, repr: string) {
+    super(code, repr);
+  }
+
+  public static for_export<N extends number, T>(
+    code: N,
+    repr: string,
+  ): StatefulErrorCode_ForExport<N, T> {
+    return {
+      __instanceof: () => new StatefulErrorCode<N, T>(code, repr),
+      gen: (data) => {
+        const out = new StatefulErrorCode<N, T>(code, repr);
+        out._state = data;
+        return out;
+      },
+      matches: (v) => new StatefulErrorCode<N, T>(code, repr).matches(v),
+    };
+  }
+
+  get state(): T {
+    if (this._state === undefined) {
+      throw new Error(
+        'Do not interact with non-instanceof call representation',
+      );
+    }
+
+    return this._state;
+  }
+
+  override matches(v: any): v is StatefulErrorCode<N, T> {
+    return super.matches(v);
+  }
+}
+
+export const EC_SUCCESS = new ErrorCode(0x1_f000_0000, 'success');
+export const EC_TOO_MANY_REQUESTS = new ErrorCode(
+  0x1_f000_0001,
+  'Too many attempts, please wait and try again',
+);
+export const EC_PASSWORD_RESET_REQUIRED = StatefulErrorCode.for_export<
+  0x1_f000_0002,
+  string
+>(0x1_f000_0002, 'A password reset is required');
+export const EC_PASSWORD_INCORRECT = new ErrorCode(
+  0x1_f000_0003,
+  'Email or password incorrect',
+);
+export const EC_INTERNAL_ERROR = new ErrorCode(
+  0x1_f000_0004,
+  'Something went wrong on our end, please try again later',
+);

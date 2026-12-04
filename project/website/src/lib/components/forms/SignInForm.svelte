@@ -1,6 +1,9 @@
 <script lang="ts">
     import { WEBSITE_URI } from "$lib";
-    import { SignInResult } from "$lib/backend/modules/auth/Auth.handlers";
+    import {
+        EC_PASSWORD_RESET_REQUIRED,
+        EC_SUCCESS,
+    } from "$lib/backend/utils/errorcode";
     import {
         AuthFetcher,
         FetcherWithDefaultClientSettings,
@@ -19,24 +22,24 @@
         const fetcher = FetcherWithDefaultClientSettings(AuthFetcher);
 
         button_text = "...";
-        const { result, session } = await fetcher.SignInWithEmail({
+        const output = await fetcher.SignInWithEmail({
             body: {
                 email,
                 password,
             },
         });
 
-        if (result === SignInResult.PASSWORD_RESET_REQUIRED) {
+        if (EC_PASSWORD_RESET_REQUIRED.matches(output)) {
             const new_url = new URL("/set_password", WEBSITE_URI);
             new_url.search = new URLSearchParams({
                 email,
-                session: session ?? "",
+                session: output.state,
             }).toString();
 
             window.location.href = new_url.toString();
         }
 
-        if (result === SignInResult.SUCCESS) {
+        if (EC_SUCCESS.matches(output)) {
             const userinfo = await localUserInfo();
             if (userinfo.value?.is_administrator) {
                 window.location.href = "/admin";
@@ -44,7 +47,7 @@
                 window.location.href = "/homepage";
             }
         } else {
-            error_result = result;
+            error_result = output.repr;
             button_text = "Sign in";
         }
     }

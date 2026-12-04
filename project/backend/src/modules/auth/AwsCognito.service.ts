@@ -33,9 +33,16 @@ import { createHmac } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { type Error, gen_error } from '../Error';
-import { SignInResult } from './Auth.handlers';
+import { SignInCodes } from './Auth.handlers';
 import { mapRecord } from '@/src/utils/type_utils';
 import { SESv2Client } from '@aws-sdk/client-sesv2';
+import {
+  EC_INTERNAL_ERROR,
+  EC_PASSWORD_INCORRECT,
+  EC_PASSWORD_RESET_REQUIRED,
+  EC_SUCCESS,
+  EC_TOO_MANY_REQUESTS,
+} from '@/src/utils/errorcode';
 
 interface AuthTokenPayload {
   // Are we passing an auth code or a refresh token
@@ -356,9 +363,9 @@ export class AwsCognitoService {
   public signInWithEmailDev(
     email: string,
     password: string,
-  ): { result: Tokens | SignInResult; session: string | null } {
-    if (this.localAwsCognitoData?.userpass_pairs[email].password != password) {
-      return { result: SignInResult.PASSWORD_INCORRECT, session: null };
+  ): { tokens: Tokens | null; code: (typeof SignInCodes)[number] } {
+    if (this.localAwsCognitoData?.userpass_pairs[email]?.password != password) {
+      return { tokens: null, code: EC_PASSWORD_INCORRECT };
     }
 
     const exp = Date.now() + MS_IN.week * 5;
@@ -369,24 +376,24 @@ export class AwsCognitoService {
     };
     const id_ser = IdentityTokenPayloadSerde.serialize(id_token);
     if (id_ser instanceof SerFailure)
-      return { result: SignInResult.INTERNAL_ERROR, session: null };
+      return { tokens: null, code: EC_INTERNAL_ERROR };
 
     return {
-      result: {
+      tokens: {
         token_type: 'Bearer',
         id_token: id_ser,
         access_token: '',
         refresh_token: '',
         expires_in: exp,
       },
-      session: null,
+      code: EC_SUCCESS,
     };
   }
 
   public async signInWithEmail(
     email: string,
     password: string,
-  ): Promise<{ result: Tokens | SignInResult; session: string | null }> {
+  ): Promise<{ tokens: Tokens | null; code: (typeof SignInCodes)[number] }> {
     if (DEV && !FORCE_COGNITO) return this.signInWithEmailDev(email, password);
 
     const command = new AdminInitiateAuthCommand({
@@ -406,10 +413,13 @@ export class AwsCognitoService {
       if (response.ChallengeName) {
         this.logger.warn(`Challenge detected: ${response.ChallengeName}`);
 
-        if (response.ChallengeName === 'NEW_PASSWORD_REQUIRED') {
+        if (
+          response.ChallengeName === 'NEW_PASSWORD_REQUIRED' &&
+          response.Session
+        ) {
           return {
-            result: SignInResult.PASSWORD_RESET_REQUIRED,
-            session: response.Session ?? null,
+            tokens: null,
+            code: EC_PASSWORD_RESET_REQUIRED.gen(response.Session),
           };
         }
       }
@@ -417,36 +427,34 @@ export class AwsCognitoService {
       if (!response.AuthenticationResult) {
         this.logger.warn('Nonsensical lack of authentication tokens');
         return {
-          result: SignInResult.INTERNAL_ERROR,
-          session: null,
+          tokens: null,
+          code: EC_INTERNAL_ERROR,
         };
       }
 
       return {
-        result: {
+        tokens: {
           token_type: 'Bearer',
           id_token: response.AuthenticationResult.IdToken!,
           access_token: response.AuthenticationResult.AccessToken!,
           refresh_token: response.AuthenticationResult.RefreshToken,
           expires_in: response.AuthenticationResult.ExpiresIn!,
         },
-        session: null,
+        code: EC_SUCCESS,
       };
     } catch (e) {
       this.logger.log(`Caught error when signing in via password: ${e}`);
-      let result: SignInResult = SignInResult.INTERNAL_ERROR;
+      let code: (typeof SignInCodes)[number] = EC_INTERNAL_ERROR;
 
       if (e instanceof NotAuthorizedException) {
-        result = SignInResult.PASSWORD_INCORRECT;
+        code = EC_PASSWORD_INCORRECT;
       } else if (e instanceof TooManyRequestsException) {
-        result = SignInResult.TOO_MANY_REQUESTS;
-      } else if (e instanceof PasswordResetRequiredException) {
-        result = SignInResult.PASSWORD_RESET_REQUIRED;
+        code = EC_TOO_MANY_REQUESTS;
       }
 
       return {
-        result,
-        session: null,
+        code,
+        tokens: null,
       };
     }
   }

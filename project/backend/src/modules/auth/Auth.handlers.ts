@@ -2,16 +2,23 @@ import { BuiltinSerdeType } from '../../utils/serde_utils';
 import { HandlerInfo } from '../../utils/handler_utils';
 import { FetcherGenerator } from '../../utils/fetcher_utils';
 import { LatestVersion as LatestUserInfoVersion } from '../../webdata/user_info';
+import {
+  EC_INTERNAL_ERROR,
+  EC_PASSWORD_INCORRECT,
+  EC_PASSWORD_RESET_REQUIRED,
+  EC_SUCCESS,
+  EC_TOO_MANY_REQUESTS,
+} from '../../utils/errorcode';
 
 export const PATH = 'auth';
 
-export enum SignInResult {
-  SUCCESS = 'success',
-  TOO_MANY_REQUESTS = 'too_many_requests',
-  PASSWORD_RESET_REQUIRED = 'A password reset is required',
-  PASSWORD_INCORRECT = 'Email or password incorrect',
-  INTERNAL_ERROR = 'Something went wrong, please try again later',
-}
+export const SignInCodes = [
+  EC_SUCCESS,
+  EC_TOO_MANY_REQUESTS,
+  EC_PASSWORD_RESET_REQUIRED.__instanceof(),
+  EC_PASSWORD_INCORRECT,
+  EC_INTERNAL_ERROR,
+] as const;
 
 export const Handlers = {
   AdminGenerateClientSignupCode: new HandlerInfo({
@@ -46,10 +53,7 @@ export const Handlers = {
       email: BuiltinSerdeType.string,
       password: BuiltinSerdeType.string,
     }),
-    output: BuiltinSerdeType.object({
-      result: BuiltinSerdeType.enum(SignInResult),
-      session: BuiltinSerdeType.nullable(BuiltinSerdeType.string),
-    }),
+    output: BuiltinSerdeType.error_code(...SignInCodes),
   }),
 
   RegisterWithSignupCode: new HandlerInfo({

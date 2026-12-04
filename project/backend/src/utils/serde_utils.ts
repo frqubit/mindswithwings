@@ -34,6 +34,16 @@ function gen_builtin_serde_type() {
       (_v) => '',
       (_v) => undefined,
     ),
+    null: gen_serde<null>(
+      (v) => {
+        if (v === null) return '_';
+        return new SerFailure('not null');
+      },
+      (v) => {
+        if (v === '_') return null;
+        return new DeFailure('not null');
+      },
+    ),
     number: gen_serde<number>(
       (v) =>
         // eslint-disable-next-line @typescript-eslint/restrict-template-expressions
@@ -147,7 +157,7 @@ function gen_builtin_serde_type() {
           ? { error: 'error', message: v.slice(3) }
           : new DeFailure(`not an error: ${v}`),
     ),
-    error_code: <E extends ErrorCode<any>[]>(...codes: E) =>
+    error_code: <const E extends readonly ErrorCode<any>[]>(...codes: E) =>
       gen_serde<E[number]>(
         (v) => {
           for (let i = 0; i < codes.length; i++) {
@@ -495,10 +505,18 @@ function gen_builtin_serde_type() {
     );
   };
 
+  const result = <T extends Serde<any>, E extends ErrorCode<any>[]>(
+    data: T,
+    errors: E,
+  ) => {
+    return start_type.a_or_b(data, start_type.error_code(...errors));
+  };
+
   return {
     ...start_type,
     versionable_object,
     versioned,
+    result,
   };
 }
 
