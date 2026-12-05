@@ -1,11 +1,10 @@
 <script lang="ts">
     import { WEBSITE_URI } from "$lib";
-    import { SignInResult } from "$lib/backend/modules/auth/Auth.handlers";
     import {
         AuthFetcher,
         FetcherWithDefaultClientSettings,
     } from "$lib/fetchers";
-    import { EMAIL_RE } from "$lib/regex";
+    import { EMAIL_RE } from "$lib/backend/utils/regexes";
     import { localUserInfo } from "$lib/utils/user_utils.svelte";
 
     let email = $state("");

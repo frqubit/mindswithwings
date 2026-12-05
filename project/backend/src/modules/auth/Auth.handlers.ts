@@ -3,7 +3,9 @@ import { HandlerInfo } from '../../utils/handler_utils';
 import { FetcherGenerator } from '../../utils/fetcher_utils';
 import { LatestVersion as LatestUserInfoVersion } from '../../webdata/user_info';
 import {
+  EC_ACCOUNT_EXISTS,
   EC_INTERNAL_ERROR,
+  EC_INVALID_REGISTERCODE,
   EC_PASSWORD_INCORRECT,
   EC_PASSWORD_RESET_REQUIRED,
   EC_SUCCESS,
@@ -17,6 +19,14 @@ export const SignInCodes = [
   EC_TOO_MANY_REQUESTS,
   EC_PASSWORD_RESET_REQUIRED.__instanceof(),
   EC_PASSWORD_INCORRECT,
+  EC_INTERNAL_ERROR,
+] as const;
+
+export const RegisterWithCodeCodes = [
+  EC_SUCCESS,
+  EC_TOO_MANY_REQUESTS,
+  EC_INVALID_REGISTERCODE,
+  EC_ACCOUNT_EXISTS,
   EC_INTERNAL_ERROR,
 ] as const;
 
@@ -62,7 +72,7 @@ export const Handlers = {
       email: BuiltinSerdeType.string,
       signup_code: BuiltinSerdeType.string,
     }),
-    output: BuiltinSerdeType.nullable(BuiltinSerdeType.error),
+    output: BuiltinSerdeType.error_code(...RegisterWithCodeCodes),
   }),
 
   // TODO: Put a 3 minute timer on this

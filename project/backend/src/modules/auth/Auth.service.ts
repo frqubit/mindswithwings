@@ -22,6 +22,9 @@ import {
 import crypto from 'node:crypto';
 import { SendEmailCommand, SESv2Client } from '@aws-sdk/client-sesv2';
 import { EMAIL_DOMAIN, WEBSITE_URI } from '@/src/config';
+import { EC_INVALID_REGISTERCODE, EC_SUCCESS } from '@/src/utils/errorcode';
+import { EMAIL_RE } from '@/src/utils/regexes';
+import { RegisterWithCodeCodes } from './Auth.handlers';
 
 interface RsaKeys {
   public_key: forge.pki.PublicKey;
@@ -327,28 +330,27 @@ export class AuthService {
   async createUserForClient(
     signup_code: string,
     userEmail: string,
-  ): Promise<string | null> {
+  ): Promise<(typeof RegisterWithCodeCodes)[number]> {
     const client = await this.clientRepository.findOneBy({
       user_account: `code-${signup_code}`,
     });
     if (client == null) {
-      return null;
+      return EC_INVALID_REGISTERCODE;
     }
 
-    if (!client.active) {
-      this.logger.error('Not active');
-      return null;
+    if (!EMAIL_RE.test(userEmail)) {
+      return EC_INVALID_REGISTERCODE;
     }
 
     const username =
       await this.awsCognitoService.createUserFromEmail(userEmail);
 
-    if (username) {
+    if (typeof username === 'string') {
       client.user_account = username;
       await this.clientRepository.save(client);
     }
 
-    return username;
+    return EC_SUCCESS;
   }
 
   async createUserForClientDev(signup_code: string, userEmail: string) {
@@ -356,7 +358,11 @@ export class AuthService {
       user_account: `code-${signup_code}`,
     });
 
-    if (!client) return null;
+    if (!client) return EC_INVALID_REGISTERCODE;
+
+    if (!EMAIL_RE.test(signup_code)) {
+      return EC_INVALID_REGISTERCODE;
+    }
 
     await this.awsCognitoService.createUserFromEmailDev(userEmail);
 
@@ -364,7 +370,7 @@ export class AuthService {
     client.user_account = userEmail;
     await this.clientRepository.save(client);
 
-    return null;
+    return EC_SUCCESS;
   }
 
   public async forgotPasswordStep1(email: string): Promise<null | Error> {

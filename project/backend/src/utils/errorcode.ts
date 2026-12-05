@@ -99,3 +99,11 @@ export const EC_INTERNAL_ERROR = new ErrorCode(
   0x1_f000_0004,
   'Something went wrong on our end, please try again later',
 );
+export const EC_ACCOUNT_EXISTS = new ErrorCode(
+  0x1_f000_0005,
+  'This account already exists',
+);
+export const EC_INVALID_REGISTERCODE = new ErrorCode(
+  0x1_f000_0006,
+  'Invalid email or register code',
+);

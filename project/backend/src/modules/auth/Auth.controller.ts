@@ -346,12 +346,10 @@ export class AuthController {
 
           return result;
         } else {
-          await this.authService.createUserForClient(
+          return await this.authService.createUserForClient(
             data.body.signup_code,
             data.body.email,
           );
-
-          return null;
         }
       },
     );

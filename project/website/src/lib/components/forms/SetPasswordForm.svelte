@@ -1,5 +1,4 @@
 <script lang="ts">
-    import { SignInResult } from "$lib/backend/modules/auth/Auth.handlers";
     import {
         AuthFetcher,
         FetcherWithDefaultClientSettings,

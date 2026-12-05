@@ -24,6 +24,7 @@ import {
   UserNotFoundException,
   ConfirmForgotPasswordCommand,
   AdminSetUserPasswordCommand,
+  UsernameExistsException,
 } from '@aws-sdk/client-cognito-identity-provider';
 import { Injectable, Logger, Module } from '@nestjs/common';
 import { CognitoJwtVerifier } from 'aws-jwt-verify';
@@ -37,6 +38,7 @@ import { SignInCodes } from './Auth.handlers';
 import { mapRecord } from '@/src/utils/type_utils';
 import { SESv2Client } from '@aws-sdk/client-sesv2';
 import {
+  EC_ACCOUNT_EXISTS,
   EC_INTERNAL_ERROR,
   EC_PASSWORD_INCORRECT,
   EC_PASSWORD_RESET_REQUIRED,
@@ -341,11 +343,16 @@ export class AwsCognitoService {
         return email;
       } else {
         Logger.log('HUH');
-        return null;
+        return EC_INTERNAL_ERROR;
       }
     } catch (error) {
       Logger.error(error);
-      return null;
+
+      if (error instanceof UsernameExistsException) {
+        return EC_ACCOUNT_EXISTS;
+      } else {
+        return EC_INTERNAL_ERROR;
+      }
     }
   }
 

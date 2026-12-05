@@ -1,9 +1,9 @@
 <script lang="ts">
+    import { EC_SUCCESS } from "$lib/backend/utils/errorcode";
     import {
         AuthFetcher,
         FetcherWithDefaultClientSettings,
     } from "$lib/fetchers";
-    import { localUserInfo } from "$lib/utils/user_utils.svelte";
 
     let signup_code = $state("");
     let email = $state("");
@@ -17,10 +17,10 @@
             },
         });
 
-        if (result === null) {
+        if (EC_SUCCESS.matches(result)) {
             window.location.href = "/";
         } else {
-            console.error(result.message);
+            console.error(result.repr);
         }
     }
 </script>
