@@ -4,9 +4,11 @@
         AuthFetcher,
         FetcherWithDefaultClientSettings,
     } from "$lib/fetchers";
+    import EnsureSingleClickBtn from "../input/EnsureSingleClickBtn.svelte";
 
     let signup_code = $state("");
     let email = $state("");
+    let error_result = $state("");
 
     async function attempt_signin() {
         const fetcher = FetcherWithDefaultClientSettings(AuthFetcher);
@@ -20,6 +22,7 @@
         if (EC_SUCCESS.matches(result)) {
             window.location.href = "/";
         } else {
+            error_result = result.repr;
             console.error(result.repr);
         }
     }
@@ -52,14 +55,18 @@
         />
     </div>
 
-    <button
+    <span class="self-start mt-2 ml-4 text-red-700 text-sm">
+        {error_result}
+    </span>
+
+    <EnsureSingleClickBtn
         onclick={attempt_signin}
         class="
-            mt-8 self-stretch py-3
+            mt-4 self-stretch py-3
             bg-indigo-400 text-white hover:bg-indigo-500 active:bg-indigo-400
             font-bold text-lg rounded-2xl
         "
-    >
-        Register
-    </button>
+        text="Register"
+        locked_text="..."
+    />
 </div>

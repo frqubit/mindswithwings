@@ -10,6 +10,7 @@
     } from "$lib/fetchers";
     import { EMAIL_RE } from "$lib/backend/utils/regexes";
     import { localUserInfo } from "$lib/utils/user_utils.svelte";
+    import EnsureSingleClickBtn from "../input/EnsureSingleClickBtn.svelte";
 
     let email = $state("");
     let password = $state("");
@@ -76,7 +77,7 @@
         {error_result}
     </span>
 
-    <button
+    <EnsureSingleClickBtn
         onclick={attempt_signin}
         disabled={!EMAIL_RE.test(email)}
         class="
@@ -84,9 +85,9 @@
             bg-indigo-400 text-white hover:bg-indigo-500 active:bg-indigo-400 disabled:bg-gray-400
             font-bold text-lg rounded-2xl
         "
-    >
-        {button_text}
-    </button>
+        text={button_text}
+        locked_text="..."
+    />
 
     <div class="flex flex-row justify-center items-center text-sm mt-4">
         <a href="/forgot_password" class="block pr-2 border-r">

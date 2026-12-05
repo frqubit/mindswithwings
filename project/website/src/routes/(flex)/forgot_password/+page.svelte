@@ -2,7 +2,7 @@
     import { SIGNIN_URL } from "$lib";
     import index_sideimg from "$lib/assets/index_sideimg.jpg";
     import solidbook_iconsvg from "$lib/assets/icons/solid_book.svg";
-    import { EMAIL_RE } from "$lib/regex";
+    import { EMAIL_RE } from "$lib/backend/utils/regexes";
     import ResetPassword1Form from "$lib/components/forms/ResetPassword1Form.svelte";
 
     let processed = $state(false);

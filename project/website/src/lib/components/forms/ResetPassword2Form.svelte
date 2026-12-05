@@ -4,6 +4,7 @@
         FetcherWithDefaultClientSettings,
     } from "$lib/fetchers";
     import { localUserInfo } from "$lib/utils/user_utils.svelte";
+    import EnsureSingleClickBtn from "../input/EnsureSingleClickBtn.svelte";
 
     interface SetPasswordFormProps {
         code: string;
@@ -103,7 +104,7 @@
         {error_result}
     </span>
 
-    <button
+    <EnsureSingleClickBtn
         onclick={attempt_signin}
         disabled={password1 != password2 || password1 == ""}
         class="
@@ -111,7 +112,9 @@
             bg-indigo-400 disabled:bg-gray-400 text-white hover:bg-indigo-500 active:bg-indigo-400
             font-bold text-lg rounded-2xl
         "
-    >
-        {password1 != password2 ? "Passwords don't match!" : "Change password"}
-    </button>
+        text={password1 != password2
+            ? "Passwords don't match!"
+            : "Change password"}
+        locked_text="..."
+    />
 </div>
