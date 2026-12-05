@@ -4,9 +4,11 @@ import { FetcherGenerator } from '../../utils/fetcher_utils';
 import { LatestVersion as LatestUserInfoVersion } from '../../webdata/user_info';
 import {
   EC_ACCOUNT_EXISTS,
+  EC_EXPIRED_SESSION,
   EC_INTERNAL_ERROR,
   EC_INVALID_REGISTERCODE,
   EC_PASSWORD_INCORRECT,
+  EC_PASSWORD_POLICY_VIOLATION,
   EC_PASSWORD_RESET_REQUIRED,
   EC_SUCCESS,
   EC_TOO_MANY_REQUESTS,
@@ -27,6 +29,14 @@ export const RegisterWithCodeCodes = [
   EC_TOO_MANY_REQUESTS,
   EC_INVALID_REGISTERCODE,
   EC_ACCOUNT_EXISTS,
+  EC_INTERNAL_ERROR,
+] as const;
+
+export const SetPasswordCodes = [
+  EC_SUCCESS,
+  EC_TOO_MANY_REQUESTS,
+  EC_EXPIRED_SESSION,
+  EC_PASSWORD_POLICY_VIOLATION,
   EC_INTERNAL_ERROR,
 ] as const;
 
@@ -83,7 +93,7 @@ export const Handlers = {
       session: BuiltinSerdeType.string,
       new_password: BuiltinSerdeType.string,
     }),
-    output: BuiltinSerdeType.nullable(BuiltinSerdeType.error),
+    output: BuiltinSerdeType.error_code(...SetPasswordCodes),
   }),
 
   ForgotPasswordStep1: new HandlerInfo({

@@ -25,6 +25,9 @@ import {
   ConfirmForgotPasswordCommand,
   AdminSetUserPasswordCommand,
   UsernameExistsException,
+  ExpiredCodeException,
+  InvalidPasswordException,
+  PasswordHistoryPolicyViolationException,
 } from '@aws-sdk/client-cognito-identity-provider';
 import { Injectable, Logger, Module } from '@nestjs/common';
 import { CognitoJwtVerifier } from 'aws-jwt-verify';
@@ -34,13 +37,15 @@ import { createHmac } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { type Error, gen_error } from '../Error';
-import { SignInCodes } from './Auth.handlers';
+import { SetPasswordCodes, SignInCodes } from './Auth.handlers';
 import { mapRecord } from '@/src/utils/type_utils';
 import { SESv2Client } from '@aws-sdk/client-sesv2';
 import {
   EC_ACCOUNT_EXISTS,
+  EC_EXPIRED_SESSION,
   EC_INTERNAL_ERROR,
   EC_PASSWORD_INCORRECT,
+  EC_PASSWORD_POLICY_VIOLATION,
   EC_PASSWORD_RESET_REQUIRED,
   EC_SUCCESS,
   EC_TOO_MANY_REQUESTS,
@@ -466,12 +471,15 @@ export class AwsCognitoService {
     }
   }
 
-  // ForgotPassword should be a different process
+  // ForgotPassword is a different process
   public async setPassword(
     email: string,
     session: string,
     new_password: string,
-  ): Promise<Tokens | Error> {
+  ): Promise<{
+    tokens: Tokens | null;
+    code: (typeof SetPasswordCodes)[number];
+  }> {
     const command = new AdminRespondToAuthChallengeCommand({
       ClientId: process.env.COGNITO_CLIENT_ID,
       UserPoolId: process.env.COGNITO_USER_POOL_ID,
@@ -490,25 +498,49 @@ export class AwsCognitoService {
       if (response.ChallengeName) {
         this.logger.warn(`Challenge detected: ${response.ChallengeName}`);
 
-        return gen_error('Challenge detected');
+        return {
+          tokens: null,
+          code: EC_INTERNAL_ERROR,
+        };
       }
 
       if (!response.AuthenticationResult) {
         this.logger.warn('Nonsensical lack of authentication tokens');
-        return gen_error('Nonsensical lack of authentication tokens');
+        return {
+          tokens: null,
+          code: EC_INTERNAL_ERROR,
+        };
       }
 
       return {
-        token_type: 'Bearer',
-        id_token: response.AuthenticationResult.IdToken!,
-        access_token: response.AuthenticationResult.AccessToken!,
-        refresh_token: response.AuthenticationResult.RefreshToken,
-        expires_in: response.AuthenticationResult.ExpiresIn!,
+        tokens: {
+          token_type: 'Bearer',
+          id_token: response.AuthenticationResult.IdToken!,
+          access_token: response.AuthenticationResult.AccessToken!,
+          refresh_token: response.AuthenticationResult.RefreshToken,
+          expires_in: response.AuthenticationResult.ExpiresIn!,
+        },
+        code: EC_SUCCESS,
       };
     } catch (e) {
       this.logger.error(`Error changing password: ${e}`);
+      let code: (typeof SetPasswordCodes)[number] = EC_INTERNAL_ERROR;
 
-      return gen_error('Problem on backend');
+      if (e instanceof TooManyRequestsException) {
+        code = EC_TOO_MANY_REQUESTS;
+      } else if (e instanceof ExpiredCodeException) {
+        code = EC_EXPIRED_SESSION;
+      } else if (
+        e instanceof InvalidPasswordException ||
+        e instanceof PasswordHistoryPolicyViolationException
+      ) {
+        code = EC_PASSWORD_POLICY_VIOLATION;
+      }
+
+      return {
+        tokens: null,
+        code,
+      };
     }
   }
 

@@ -107,3 +107,11 @@ export const EC_INVALID_REGISTERCODE = new ErrorCode(
   0x1_f000_0006,
   'Invalid email or register code',
 );
+export const EC_EXPIRED_SESSION = new ErrorCode(
+  0x1_f000_0007,
+  'Your current session expired, please try again',
+);
+export const EC_PASSWORD_POLICY_VIOLATION = new ErrorCode(
+  0x1_f000_0008,
+  "You can't use this password, pick a different one",
+);

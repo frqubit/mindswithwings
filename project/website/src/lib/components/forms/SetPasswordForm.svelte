@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { EC_SUCCESS } from "$lib/backend/utils/errorcode";
     import {
         AuthFetcher,
         FetcherWithDefaultClientSettings,
@@ -64,7 +65,7 @@
             },
         });
 
-        if (result === null) {
+        if (EC_SUCCESS.matches(result)) {
             const userinfo = await localUserInfo();
             if (userinfo.value?.is_administrator) {
                 window.location.href = "/admin";
@@ -72,7 +73,7 @@
                 window.location.href = "/homepage";
             }
         } else {
-            console.error(result.message);
+            error_result = result.repr;
         }
     }
 </script>

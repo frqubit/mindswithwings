@@ -418,22 +418,22 @@ export class AuthController {
   }
 
   @Decorate(Handlers.SetPassword)
-  async changePassword(
+  async setPassword(
     @Req() req: RawBodyRequest<Request>,
     @Res() res: Response,
   ): ControllerType<typeof Handlers.SetPassword> {
     return await Handlers.SetPassword.ControllerCall(req, res, async (data) => {
-      const cookies = await this.awsCognitoService.setPassword(
+      const { tokens, code } = await this.awsCognitoService.setPassword(
         data.body.email,
         data.body.session,
         data.body.new_password,
       );
 
-      if ('error' in cookies) return cookies;
+      if (tokens) {
+        await this.set_tokens(tokens, data.utils);
+      }
 
-      await this.set_tokens(cookies, data.utils);
-
-      return null;
+      return code;
     });
   }
 
@@ -442,9 +442,13 @@ export class AuthController {
     @Req() req: RawBodyRequest<Request>,
     @Res() res: Response,
   ): ControllerType<typeof Handlers.ForgotPasswordStep1> {
-    return await Handlers.SetPassword.ControllerCall(req, res, async (data) => {
-      return this.authService.forgotPasswordStep1(data.body.email);
-    });
+    return await Handlers.ForgotPasswordStep1.ControllerCall(
+      req,
+      res,
+      async (data) => {
+        return this.authService.forgotPasswordStep1(data.body.email);
+      },
+    );
   }
 
   @Decorate(Handlers.ForgotPasswordStep2)
