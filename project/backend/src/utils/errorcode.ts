@@ -115,3 +115,4 @@ export const EC_PASSWORD_POLICY_VIOLATION = new ErrorCode(
   0x1_f000_0008,
   "You can't use this password, pick a different one",
 );
+export const EC_INVALID_EMAIL = new ErrorCode(0x1_f000_0009, 'Invalid email');

@@ -22,9 +22,17 @@ import {
 import crypto from 'node:crypto';
 import { SendEmailCommand, SESv2Client } from '@aws-sdk/client-sesv2';
 import { EMAIL_DOMAIN, WEBSITE_URI } from '@/src/config';
-import { EC_INVALID_REGISTERCODE, EC_SUCCESS } from '@/src/utils/errorcode';
+import {
+  EC_INTERNAL_ERROR,
+  EC_INVALID_EMAIL,
+  EC_INVALID_REGISTERCODE,
+  EC_SUCCESS,
+} from '@/src/utils/errorcode';
 import { EMAIL_RE } from '@/src/utils/regexes';
-import { RegisterWithCodeCodes } from './Auth.handlers';
+import {
+  ForgotPasswordStep1Codes,
+  RegisterWithCodeCodes,
+} from './Auth.handlers';
 
 interface RsaKeys {
   public_key: forge.pki.PublicKey;
@@ -373,13 +381,19 @@ export class AuthService {
     return EC_SUCCESS;
   }
 
-  public async forgotPasswordStep1(email: string): Promise<null | Error> {
+  public async forgotPasswordStep1(
+    email: string,
+  ): Promise<(typeof ForgotPasswordStep1Codes)[number]> {
+    if (!EMAIL_RE.test(email)) {
+      return EC_INVALID_EMAIL;
+    }
+
     const client = await this.clientRepository.findOneBy({
       user_account: email,
     });
 
     if (!client) {
-      return gen_error('user does not exist');
+      return EC_SUCCESS; // Don't tell them there isn't an account
     }
 
     const code = 'Code' + (Math.random() + 1).toString(36).substring(2);
@@ -411,10 +425,10 @@ export class AuthService {
 
     try {
       await this.ses_client.send(command);
-      return null;
+      return EC_SUCCESS;
     } catch (e) {
       this.logger.error(`Error passwordResetStep1: ${e}`);
-      return gen_error('cannot send reset password email');
+      return EC_INTERNAL_ERROR;
     }
   }
 

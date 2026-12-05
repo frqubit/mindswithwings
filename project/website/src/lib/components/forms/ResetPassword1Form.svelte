@@ -1,13 +1,14 @@
 <script lang="ts">
-    import { WEBSITE_URI } from "$lib";
     import {
         AuthFetcher,
         FetcherWithDefaultClientSettings,
     } from "$lib/fetchers";
     import { EMAIL_RE } from "$lib/backend/utils/regexes";
     import EnsureSingleClickBtn from "../input/EnsureSingleClickBtn.svelte";
+    import { EC_SUCCESS } from "$lib/backend/utils/errorcode";
 
     let email = $state("");
+    let error_result = $state("");
 
     let {
         processed = $bindable(),
@@ -24,10 +25,10 @@
             },
         });
 
-        if (result === null) {
+        if (EC_SUCCESS.matches(result)) {
             processed = true;
         } else {
-            console.error("an error occurred");
+            error_result = result.repr;
         }
     }
 </script>
@@ -41,6 +42,10 @@
             class="border border-gray-400 rounded-lg self-stretch text-xl px-4 py-2"
         />
     </div>
+
+    <span class="self-start mt-2 ml-4 text-red-700 text-sm">
+        {error_result}
+    </span>
 
     <EnsureSingleClickBtn
         onclick={attempt_signin}

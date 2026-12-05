@@ -6,6 +6,7 @@ import {
   EC_ACCOUNT_EXISTS,
   EC_EXPIRED_SESSION,
   EC_INTERNAL_ERROR,
+  EC_INVALID_EMAIL,
   EC_INVALID_REGISTERCODE,
   EC_PASSWORD_INCORRECT,
   EC_PASSWORD_POLICY_VIOLATION,
@@ -38,6 +39,12 @@ export const SetPasswordCodes = [
   EC_EXPIRED_SESSION,
   EC_PASSWORD_POLICY_VIOLATION,
   EC_INTERNAL_ERROR,
+] as const;
+
+export const ForgotPasswordStep1Codes = [
+  EC_SUCCESS,
+  EC_INTERNAL_ERROR,
+  EC_INVALID_EMAIL,
 ] as const;
 
 export const Handlers = {
@@ -101,7 +108,7 @@ export const Handlers = {
     call_variant: BuiltinSerdeType.object({
       email: BuiltinSerdeType.string,
     }),
-    output: BuiltinSerdeType.nullable(BuiltinSerdeType.error),
+    output: BuiltinSerdeType.error_code(...ForgotPasswordStep1Codes),
   }),
 
   ForgotPasswordStep2: new HandlerInfo({
