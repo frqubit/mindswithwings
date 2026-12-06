@@ -8,17 +8,52 @@
     import {
         SessionFetcher,
         FetcherWithDefaultClientSettings,
+        type FetcherOutput,
     } from "$lib/fetchers";
     import { date_minutes_to_duration_string } from "$lib/utils/display_utils";
     import { ClientPromise } from "$lib/utils/promise_utils";
     import { shortdate_string_from_date } from "$lib/utils/time_utils";
     import { localUserInfo } from "$lib/utils/user_utils.svelte";
     import { setTitle } from "$lib/components/layout/PageTitle.svelte";
+    import { SvelteMap } from "svelte/reactivity";
 
-    let pagecode = $state("");
+    let position = $state(0);
+    let basic_pagecache = new Map<
+        string,
+        NonNullable<
+            Awaited<ReturnType<typeof _example_calendarpage_returntype>>
+        >
+    >();
+
+    const _example_calendarpage_returntype = async () => {
+        const fetcher = FetcherWithDefaultClientSettings(SessionFetcher);
+        const res = await fetcher.GetCalendarPage({
+            params: { page_code: "" },
+        });
+
+        if ("error" in res) return null;
+
+        return res;
+    };
+
+    function get_pagecode_of(position: number): string | null {
+        if (position == 0) return "";
+
+        const next_page = basic_pagecache.get(`${position + 1}`);
+        if (next_page) return next_page.page_codes.previous;
+
+        const prev_page = basic_pagecache.get(`${position - 1}`);
+        if (prev_page) return prev_page.page_codes.next;
+
+        return null;
+    }
 
     const calendarPagePromise = new ClientPromise(async () => {
         const fetcher = FetcherWithDefaultClientSettings(SessionFetcher);
+
+        const pagecode = get_pagecode_of(position);
+        if (pagecode === null) return null;
+
         const res = await fetcher.GetCalendarPage({
             params: { page_code: pagecode },
         });
@@ -30,14 +65,23 @@
 
         return res;
     })
-        .affected_by(() => [pagecode])
+        .affected_by(() => ["" + position])
         .else(null);
 
-    async function get_page(_pagecode: string) {
-        return await calendarPagePromise.resolver;
+    async function get_page(_position: number) {
+        console.log("getting for " + position);
+        if (basic_pagecache.has(`${position}`)) {
+            return basic_pagecache.get(`${position}`);
+        }
+
+        const data = await calendarPagePromise.resolver;
+        if (data == null) return null;
+
+        basic_pagecache.set(`${position}`, data);
+        return data;
     }
 
-    const currentPage = $derived(await get_page(pagecode));
+    const currentPage = $derived(await get_page(position));
 
     async function findActiveSessionFromId(
         id_index: {
@@ -47,7 +91,7 @@
     ) {
         if (id_index === null) return null;
 
-        const calendarPage = await calendarPagePromise.resolve();
+        const calendarPage = currentPage;
         const session = calendarPage?.sessions.find(
             (v) => v.id === id_index.id && v.index == id_index.index,
         );
@@ -133,7 +177,6 @@
                         {/await}
                     </span>
                 </div>
-
                 <span>
                     {#if activeSession.completed === SessionCompletion.NONE}
                         {#if new Date() < activeSession.date}
@@ -208,8 +251,8 @@
                 {#if currentPage}
                     <button
                         onclick={() => {
+                            position -= 1;
                             activeSessionId = null;
-                            pagecode = currentPage.page_codes.previous;
                         }}
                         disabled={currentPage.page_codes.previous === ""}
                         class="disabled:invisible"
@@ -218,18 +261,18 @@
                     </button>
                     <button
                         onclick={() => {
+                            position = 0;
                             activeSessionId = null;
-                            pagecode = "";
                         }}
-                        disabled={pagecode === ""}
+                        disabled={position == 0}
                         class="disabled:invisible"
                     >
                         Reset
                     </button>
                     <button
                         onclick={() => {
+                            position += 1;
                             activeSessionId = null;
-                            pagecode = currentPage.page_codes.next;
                         }}
                         disabled={currentPage.page_codes.next === ""}
                         class="disabled:invisible"
