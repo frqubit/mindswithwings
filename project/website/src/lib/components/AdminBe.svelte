@@ -31,13 +31,18 @@
     }
 </script>
 
-<select class="ml-auto border-b-2 hidden md:block" bind:value={devid}>
-    <option value="-1">Administrator</option>
-    {#await clients then clients}
-        {#each clients as client}
-            <option value={client.id}>{client.name}</option>
-        {/each}
-    {/await}
-</select>
+<div class="flex md:contents flex-row justify-start items-start">
+    <select
+        class="w-3/4 md:w-auto md:ml-auto border-b-2 flex-1 md:flex-0"
+        bind:value={devid}
+    >
+        <option value="-1">Administrator</option>
+        {#await clients then clients}
+            {#each clients as client}
+                <option value={client.id}>{client.name}</option>
+            {/each}
+        {/await}
+    </select>
 
-<button class="hidden md:block" onclick={devlogin}>Become</button>
+    <button class="flex-1 md:flex-0" onclick={devlogin}>Become</button>
+</div>

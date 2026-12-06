@@ -58,6 +58,10 @@
                 <a href="/calendar" class=" font-semibold"> Calendar </a>
                 <!-- <a href="/practice" class=" font-semibold"> Practice </a> -->
             {/if}
+
+            {#if userInfo.value?.is_administrator || userInfo.value?.is_masquerader}
+                <AdminBe />
+            {/if}
         {/await}
     </div>
 
@@ -68,12 +72,9 @@
                     >{userInfo.value.client.name}</a
                 > -->
             {:else if userInfo.value?.is_administrator}
-                <span class="text-red-700 bold select-none">Administrator</span>
-            {/if}
-        {/await}
-        {#await userInfo then userInfo}
-            {#if userInfo.value?.is_administrator || userInfo.value?.is_masquerader}
-                <AdminBe />
+                <span class="text-red-700 bold select-none hidden md:block">
+                    Administrator
+                </span>
             {/if}
         {/await}
         <a href={SIGNOUT_URL} class={`font-bold`}>Sign out</a>
