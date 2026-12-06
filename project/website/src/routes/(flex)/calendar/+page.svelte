@@ -203,7 +203,7 @@
             {/each}
 
             <div
-                class="flex flex-row justify-between self-stretch items-center mt-auto px-5 md:px-0"
+                class="flex flex-row justify-between self-stretch items-center mt-auto px-5 md:px-0 select-none"
             >
                 {#if currentPage}
                     <button

@@ -6,7 +6,7 @@
 </script>
 
 <div
-    class="flex flex-col lg:flex-row justify-start items-start flex-1 self-stretch max-h-screen"
+    class="flex flex-col lg:flex-row justify-start items-start flex-1 self-stretch max-h-screen select-none"
 >
     <img
         src={index_sideimg}
