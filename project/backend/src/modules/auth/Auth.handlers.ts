@@ -13,6 +13,7 @@ import {
   EC_PASSWORD_RESET_REQUIRED,
   EC_SUCCESS,
   EC_TOO_MANY_REQUESTS,
+  serde_error_code,
 } from '../../utils/errorcode';
 
 export const PATH = 'auth';
@@ -87,7 +88,7 @@ export const Handlers = {
       email: BuiltinSerdeType.string,
       password: BuiltinSerdeType.string,
     }),
-    output: BuiltinSerdeType.error_code(...SignInCodes),
+    output: serde_error_code(...SignInCodes),
   }),
 
   RegisterWithSignupCode: new HandlerInfo({
@@ -96,7 +97,7 @@ export const Handlers = {
       email: BuiltinSerdeType.string,
       signup_code: BuiltinSerdeType.string,
     }),
-    output: BuiltinSerdeType.error_code(...RegisterWithCodeCodes),
+    output: serde_error_code(...RegisterWithCodeCodes),
   }),
 
   // TODO: Put a 3 minute timer on this
@@ -107,7 +108,7 @@ export const Handlers = {
       session: BuiltinSerdeType.string,
       new_password: BuiltinSerdeType.string,
     }),
-    output: BuiltinSerdeType.error_code(...SetPasswordCodes),
+    output: serde_error_code(...SetPasswordCodes),
   }),
 
   ForgotPasswordStep1: new HandlerInfo({
@@ -115,7 +116,7 @@ export const Handlers = {
     call_variant: BuiltinSerdeType.object({
       email: BuiltinSerdeType.string,
     }),
-    output: BuiltinSerdeType.error_code(...ForgotPasswordStep1Codes),
+    output: serde_error_code(...ForgotPasswordStep1Codes),
   }),
 
   ForgotPasswordStep2: new HandlerInfo({
@@ -124,7 +125,7 @@ export const Handlers = {
       code: BuiltinSerdeType.string,
       newPassword: BuiltinSerdeType.string,
     }),
-    output: BuiltinSerdeType.error_code(...ForgotPasswordStep2Codes),
+    output: serde_error_code(...ForgotPasswordStep2Codes),
   }),
 };
 

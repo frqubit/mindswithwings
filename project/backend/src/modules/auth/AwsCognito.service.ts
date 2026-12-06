@@ -532,8 +532,10 @@ export class AwsCognitoService {
 
       if (e instanceof TooManyRequestsException) {
         code = EC_TOO_MANY_REQUESTS;
-      } else if (e instanceof ExpiredCodeException) {
-        code = EC_EXPIRED_SESSION;
+      } else if (e instanceof NotAuthorizedException) {
+        if (e.message.indexOf('session is expired') != -1) {
+          code = EC_EXPIRED_SESSION;
+        }
       } else if (
         e instanceof InvalidPasswordException ||
         e instanceof PasswordHistoryPolicyViolationException

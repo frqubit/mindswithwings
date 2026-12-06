@@ -1,5 +1,9 @@
 <script lang="ts">
-    import { EC_SUCCESS } from "$lib/backend/utils/errorcode";
+    import { WEBSITE_URI } from "$lib";
+    import {
+        EC_EXPIRED_SESSION,
+        EC_SUCCESS,
+    } from "$lib/backend/utils/errorcode";
     import {
         AuthFetcher,
         FetcherWithDefaultClientSettings,
@@ -73,6 +77,13 @@
             } else {
                 window.location.href = "/homepage";
             }
+        } else if (EC_EXPIRED_SESSION.matches(result)) {
+            const new_url = new URL("/", WEBSITE_URI);
+            new_url.search = new URLSearchParams({
+                perr: "Your session has expired, please sign in again",
+            }).toString();
+
+            window.location.href = new_url.toString();
         } else {
             error_result = result.repr;
         }

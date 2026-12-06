@@ -3,6 +3,9 @@
     import index_sideimg from "$lib/assets/index_sideimg.jpg";
     import solidbook_iconsvg from "$lib/assets/icons/solid_book.svg";
     import SignInForm from "$lib/components/forms/SignInForm.svelte";
+    import { page } from "$app/state";
+
+    let pageerr = $derived(page.url.searchParams.get("perr"));
 </script>
 
 <div
@@ -24,6 +27,9 @@
                 Check your child's<br />tutoring progress here
             </h1>
 
+            <span class="self-start mb-1 ml-3 text-red-700 text-sm">
+                {pageerr}
+            </span>
             <SignInForm />
         </div>
     </div>

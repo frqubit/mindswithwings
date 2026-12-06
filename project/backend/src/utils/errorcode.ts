@@ -1,5 +1,12 @@
 import { ConstantValue } from './constants';
-import { DeFailure, gen_serde, Serde, SerFailure } from './serde_utils';
+import {
+  BuiltinSerdeType,
+  DeFailure,
+  gen_serde,
+  Serde,
+  SerdeT,
+  SerFailure,
+} from './serde_utils';
 
 export class ErrorCode<N extends number> extends ConstantValue<N> {
   private _repr: string;
@@ -39,31 +46,37 @@ export class ErrorCode<N extends number> extends ConstantValue<N> {
   }
 }
 
-interface StatefulErrorCode_ForExport<N extends number, T> {
+interface StatefulErrorCode_ForExport<N extends number, T extends Serde<T>> {
   __instanceof(): StatefulErrorCode<N, T>;
-  gen(data: T): StatefulErrorCode<N, T>;
+  gen(data: SerdeT<T>): StatefulErrorCode<N, T>;
   matches(v: any): v is StatefulErrorCode<N, T>;
 }
 
-export class StatefulErrorCode<N extends number, T> extends ErrorCode<N> {
-  private _state: T | undefined = undefined;
+export class StatefulErrorCode<
+  N extends number,
+  T extends Serde<any>,
+> extends ErrorCode<N> {
+  private _state: SerdeT<T> | undefined = undefined;
+  private _serde: T;
 
-  private constructor(code: N, repr: string) {
+  private constructor(code: N, repr: string, data_serde: T) {
     super(code, repr);
+    this._serde = data_serde;
   }
 
-  public static for_export<N extends number, T>(
+  public static for_export<N extends number, T extends Serde<any>>(
     code: N,
     repr: string,
+    serde: T,
   ): StatefulErrorCode_ForExport<N, T> {
     return {
-      __instanceof: () => new StatefulErrorCode<N, T>(code, repr),
+      __instanceof: () => new StatefulErrorCode(code, repr, serde),
       gen: (data) => {
-        const out = new StatefulErrorCode<N, T>(code, repr);
+        const out = new StatefulErrorCode(code, repr, serde);
         out._state = data;
         return out;
       },
-      matches: (v) => new StatefulErrorCode<N, T>(code, repr).matches(v),
+      matches: (v) => new StatefulErrorCode(code, repr, serde).matches(v),
     };
   }
 
@@ -80,6 +93,94 @@ export class StatefulErrorCode<N extends number, T> extends ErrorCode<N> {
   override matches(v: any): v is StatefulErrorCode<N, T> {
     return super.matches(v);
   }
+
+  override serde(): Serde<StatefulErrorCode<N, T>> {
+    return gen_serde(
+      (v) => {
+        if (v instanceof StatefulErrorCode && v.code == this._code) {
+          const serialized = this._serde.ser(v._state);
+
+          if (serialized instanceof SerFailure)
+            return new SerFailure(
+              `Cannot serialize state: ${serialized.reason}`,
+            );
+
+          return `%EC?${this._code}!!${serialized}`;
+        }
+        return new SerFailure('Not specified error code');
+      },
+      (v) => {
+        if (v.startsWith(`%EC?${this._code}!!`)) {
+          const stripped = v.slice(`%EC?${this._code}!!`.length);
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+          const deserialized: any = this._serde.de(stripped);
+
+          if (deserialized instanceof DeFailure)
+            return new DeFailure(
+              `Cannot deserialize state: ${deserialized.reason}`,
+            );
+
+          const out = new StatefulErrorCode<N, T>(
+            this._code,
+            this.repr,
+            this._serde,
+          );
+          out._state = deserialized as SerdeT<T>;
+
+          return out;
+        }
+
+        return new DeFailure('Not specified error code [stateful]');
+      },
+    );
+  }
+}
+
+export function serde_error_code<const E extends readonly ErrorCode<any>[]>(
+  ...codes: E
+) {
+  return gen_serde<E[number]>(
+    (v) => {
+      for (let i = 0; i < codes.length; i++) {
+        if (v.code == codes[i].code) {
+          if (v instanceof StatefulErrorCode) {
+            const serialized = codes[i].serde().ser(v);
+
+            if (serialized instanceof SerFailure) return serialized;
+
+            return `%ECEnum%${i}!!${serialized}`;
+          } else {
+            return `%ECEnum%${i}`;
+          }
+        }
+      }
+      return new SerFailure('Not in error code set');
+    },
+    (v) => {
+      if (!v.startsWith('%ECEnum%')) return new DeFailure('Not an error code');
+
+      const rest_str = v.slice(8);
+      if (!/^[0-9]+/.test(rest_str))
+        return new DeFailure('Not an indexed error code');
+
+      const idx_match = rest_str.match(/^([0-9]+)(!!(.+))?$/);
+      if (!idx_match) return new DeFailure('Not an indexed error code');
+
+      const idx = +idx_match[1];
+      console.log(idx_match);
+      // slice(2) for the !!
+      const rest = idx_match[3] ? idx_match[3] : undefined;
+
+      if (idx < 0 || idx >= codes.length)
+        return new DeFailure('Error code index out of range, got ' + idx);
+
+      if (!rest || !(codes[idx] instanceof StatefulErrorCode)) {
+        return codes[idx];
+      } else {
+        return codes[idx].serde().de(rest);
+      }
+    },
+  );
 }
 
 export const EC_SUCCESS = new ErrorCode(0x1_f000_0000, 'success');
@@ -87,10 +188,11 @@ export const EC_TOO_MANY_REQUESTS = new ErrorCode(
   0x1_f000_0001,
   'Too many attempts, please wait and try again',
 );
-export const EC_PASSWORD_RESET_REQUIRED = StatefulErrorCode.for_export<
+export const EC_PASSWORD_RESET_REQUIRED = StatefulErrorCode.for_export(
   0x1_f000_0002,
-  string
->(0x1_f000_0002, 'A password reset is required');
+  'A password reset is required',
+  BuiltinSerdeType.string,
+);
 export const EC_PASSWORD_INCORRECT = new ErrorCode(
   0x1_f000_0003,
   'Email or password incorrect',
