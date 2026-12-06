@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { EC_SUCCESS } from "$lib/backend/utils/errorcode";
     import {
         AuthFetcher,
         FetcherWithDefaultClientSettings,
@@ -63,10 +64,10 @@
             },
         });
 
-        if (result === null) {
+        if (EC_SUCCESS.matches(result)) {
             window.location.href = "/";
         } else {
-            console.error(result.message);
+            error_result = result.repr;
         }
     }
 </script>

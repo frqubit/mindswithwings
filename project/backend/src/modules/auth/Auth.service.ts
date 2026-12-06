@@ -31,6 +31,7 @@ import {
 import { EMAIL_RE } from '@/src/utils/regexes';
 import {
   ForgotPasswordStep1Codes,
+  ForgotPasswordStep2Codes,
   RegisterWithCodeCodes,
 } from './Auth.handlers';
 
@@ -435,20 +436,27 @@ export class AuthService {
   public async forgotPasswordStep2(
     newPassword: string,
     resetcode: string,
-  ): Promise<null | Error> {
+  ): Promise<(typeof ForgotPasswordStep2Codes)[number]> {
     const resetCodeHash = crypto.hash('sha256', resetcode, 'hex');
     const client = await this.clientRepository.findOneBy({
       userpass: resetCodeHash,
     });
     if (!client || !client.user_account) {
-      return gen_error('reset code is invalid');
+      return EC_INTERNAL_ERROR; // Don't tell user it's invalid or no user
     }
 
-    client.userpass = undefined;
-    return this.awsCognitoService.force_setPassword(
+    const result = await this.awsCognitoService.force_setPassword(
       client.user_account,
       newPassword,
     );
+
+    if (!EC_SUCCESS.matches(result)) {
+      return result;
+    }
+
+    client.userpass = undefined;
+
+    return result;
   }
 }
 

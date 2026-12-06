@@ -47,6 +47,13 @@ export const ForgotPasswordStep1Codes = [
   EC_INVALID_EMAIL,
 ] as const;
 
+export const ForgotPasswordStep2Codes = [
+  EC_SUCCESS,
+  EC_TOO_MANY_REQUESTS,
+  EC_PASSWORD_POLICY_VIOLATION,
+  EC_INTERNAL_ERROR,
+] as const;
+
 export const Handlers = {
   AdminGenerateClientSignupCode: new HandlerInfo({
     dev_key: 'admin_generate_client_signup_code',
@@ -117,7 +124,7 @@ export const Handlers = {
       code: BuiltinSerdeType.string,
       newPassword: BuiltinSerdeType.string,
     }),
-    output: BuiltinSerdeType.nullable(BuiltinSerdeType.error),
+    output: BuiltinSerdeType.error_code(...ForgotPasswordStep2Codes),
   }),
 };
 

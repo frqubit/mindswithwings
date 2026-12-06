@@ -37,7 +37,11 @@ import { createHmac } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { type Error, gen_error } from '../Error';
-import { SetPasswordCodes, SignInCodes } from './Auth.handlers';
+import {
+  ForgotPasswordStep2Codes,
+  SetPasswordCodes,
+  SignInCodes,
+} from './Auth.handlers';
 import { mapRecord } from '@/src/utils/type_utils';
 import { SESv2Client } from '@aws-sdk/client-sesv2';
 import {
@@ -544,20 +548,23 @@ export class AwsCognitoService {
     }
   }
 
-  force_setPasswordDev(email: string, password: string): null | Error {
+  force_setPasswordDev(
+    email: string,
+    password: string,
+  ): (typeof ForgotPasswordStep2Codes)[number] {
     if (!this.localAwsCognitoData?.userpass_pairs[email]) {
-      return gen_error('cannot find user');
+      return EC_INTERNAL_ERROR;
     }
 
     this.localAwsCognitoData.userpass_pairs[email].password = password;
 
-    return null;
+    return EC_SUCCESS;
   }
 
   async force_setPassword(
     email: string,
     password: string,
-  ): Promise<null | Error> {
+  ): Promise<(typeof ForgotPasswordStep2Codes)[number]> {
     if (DEV && !FORCE_COGNITO) {
       return this.force_setPasswordDev(email, password);
     }
@@ -571,10 +578,17 @@ export class AwsCognitoService {
 
     try {
       await this.cognitoIp_client.send(command);
-      return null;
+      return EC_SUCCESS;
     } catch (e) {
       this.logger.error(e);
-      return gen_error('cannot reset password with admin');
+
+      if (e instanceof InvalidPasswordException) {
+        return EC_PASSWORD_POLICY_VIOLATION;
+      } else if (e instanceof TooManyRequestsException) {
+        return EC_TOO_MANY_REQUESTS;
+      }
+
+      return EC_INTERNAL_ERROR;
     }
   }
 }
