@@ -1,6 +1,6 @@
 import type { Actions } from "./$types";
-import { ClientFetcher } from "$lib/fetchers";
-import { BACKEND_DOMAIN } from "$lib";
+import { ClientFetcher } from "#lib/fetchers.ts";
+import { BACKEND_DOMAIN } from "#lib";
 
 export const actions: Actions = {
   default: async ({ request, fetch, url }) => {

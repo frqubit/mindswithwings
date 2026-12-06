@@ -2,7 +2,7 @@
     import {
         FetcherWithDefaultClientSettings,
         StudentFetcher,
-    } from "$lib/fetchers";
+    } from "#lib/fetchers.ts";
     import type { PageProps } from "./$types";
 
     let { data }: PageProps = $props();

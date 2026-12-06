@@ -1,19 +1,19 @@
 <script lang="ts">
-    import { C_MYSELF } from "$lib/backend/utils/constants";
-    import RecentSessions from "$lib/components/client/RecentSessions.svelte";
-    import Header from "$lib/components/layout/Header.svelte";
+    import { C_MYSELF } from "#lib/backend/utils/constants.ts";
+    import RecentSessions from "#lib/components/client/RecentSessions.svelte";
+    import Header from "#lib/components/layout/Header.svelte";
     import {
         FetcherWithDefaultClientSettings,
         SessionFetcher,
-    } from "$lib/fetchers";
-    import { ClientPromise, NotOnClient } from "$lib/utils/promise_utils";
-    import OutlineCap1 from "$lib/assets/icons/outline_cap1.svg";
-    import OutlineCap2 from "$lib/assets/icons/outline_cap2.svg";
-    import dayjs from "$lib/dayjs";
-    import { localUserInfo } from "$lib/utils/user_utils.svelte";
+    } from "#lib/fetchers.ts";
+    import { ClientPromise, NotOnClient } from "#lib/utils/promise_utils.ts";
+    import OutlineCap1 from "#lib/assets/icons/outline_cap1.svg";
+    import OutlineCap2 from "#lib/assets/icons/outline_cap2.svg";
+    import dayjs from "#lib/dayjs.ts";
+    import { localUserInfo } from "#lib/utils/user_utils.svelte.ts";
     import Section_RecentSessions from "./Section_RecentSessions.svelte";
-    import Footer from "$lib/components/layout/Footer.svelte";
-    import { setTitle } from "$lib/components/layout/PageTitle.svelte";
+    import Footer from "#lib/components/layout/Footer.svelte";
+    import { setTitle } from "#lib/components/layout/PageTitle.svelte";
 
     const userInfoPromise = localUserInfo();
 

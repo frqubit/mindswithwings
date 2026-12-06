@@ -1,5 +1,5 @@
 import type { Actions, PageServerLoad } from "./$types";
-import { DepositFetcher } from "$lib/fetchers";
+import { DepositFetcher } from "#lib/fetchers.ts";
 import { redirect } from "@sveltejs/kit";
 
 export const load: PageServerLoad = async ({ fetch, params, url }) => {

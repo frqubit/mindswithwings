@@ -1,13 +1,13 @@
 <script lang="ts">
-    import { localUserInfo } from "$lib/utils/user_utils.svelte";
+    import { localUserInfo } from "#lib/utils/user_utils.svelte.ts";
     import {
         FetcherWithDefaultClientSettings,
         StudentFetcher,
         ClientFetcher,
         SessionFetcher,
-    } from "$lib/fetchers";
-    import { SessionCompletion } from "$lib/backend/entities/Session.enum";
-    import { get_next_month } from "$lib/utils/time_utils";
+    } from "#lib/fetchers.ts";
+    import { SessionCompletion } from "#lib/backend/entities/Session.enum.ts";
+    import { get_next_month } from "#lib/utils/time_utils.ts";
 
     const userinfoPromise = localUserInfo();
 

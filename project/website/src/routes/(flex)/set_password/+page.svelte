@@ -1,8 +1,8 @@
 <script>
-    import { SIGNIN_URL } from "$lib";
-    import index_sideimg from "$lib/assets/index_sideimg.jpg";
-    import solidbook_iconsvg from "$lib/assets/icons/solid_book.svg";
-    import SetPasswordForm from "$lib/components/forms/SetPasswordForm.svelte";
+    import { SIGNIN_URL } from "#lib";
+    import index_sideimg from "#lib/assets/index_sideimg.jpg";
+    import solidbook_iconsvg from "#lib/assets/icons/solid_book.svg";
+    import SetPasswordForm from "#lib/components/forms/SetPasswordForm.svelte";
     import { page } from "$app/state";
 
     let email = $derived(page.url.searchParams.get("email"));

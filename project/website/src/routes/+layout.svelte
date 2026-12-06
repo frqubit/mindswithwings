@@ -1,10 +1,10 @@
 <script lang="ts">
-    import favicon from "$lib/assets/favicon.svg";
-    import { dev } from "$app/environment";
+    import favicon from "#lib/assets/favicon.svg";
+    import { dev } from '$app/env';
     import "./layout.css";
     import PageTitle, {
         initTitle,
-    } from "$lib/components/layout/PageTitle.svelte";
+    } from "#lib/components/layout/PageTitle.svelte";
 
     const { children } = $props();
     initTitle();

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { type LatestFormat as SessionNoteFormat } from "$lib/backend/webdata/session_note";
+    import { type LatestFormat as SessionNoteFormat } from "#lib/backend/webdata/session_note.ts";
     import ListString from "./input/ListString.svelte";
 
     interface SessionNoteProps {

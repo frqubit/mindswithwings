@@ -1,12 +1,12 @@
 <script lang="ts">
-    import { send_cookie_fetch } from "$lib";
-    import { SessionCompletion } from "$lib/backend/entities/Session.enum";
-    import DoubleClickConfirm from "$lib/components/input/DoubleClickConfirm.svelte";
+    import { send_cookie_fetch } from "#lib";
+    import { SessionCompletion } from "#lib/backend/entities/Session.enum.ts";
+    import DoubleClickConfirm from "#lib/components/input/DoubleClickConfirm.svelte";
     import {
         AuthFetcher,
         ClientFetcher,
         FetcherWithDefaultClientSettings,
-    } from "$lib/fetchers";
+    } from "#lib/fetchers.ts";
     import type { PageProps } from "./$types";
 
     let { data, params }: PageProps = $props();

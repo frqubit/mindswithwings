@@ -1,11 +1,11 @@
 <script lang="ts">
-    import { enforce } from "$lib/backend/utils/type_utils";
-    import { type LatestFormat as StudentNoteFormat } from "$lib/backend/webdata/student_note";
-    import StudentNote from "$lib/components/StudentNote.svelte";
+    import { enforce } from "#lib/backend/utils/type_utils.ts";
+    import { type LatestFormat as StudentNoteFormat } from "#lib/backend/webdata/student_note.ts";
+    import StudentNote from "#lib/components/StudentNote.svelte";
     import {
         FetcherWithDefaultClientSettings,
         StudentFetcher,
-    } from "$lib/fetchers";
+    } from "#lib/fetchers.ts";
     import type { PageProps } from "./$types";
 
     let { data, params }: PageProps = $props();

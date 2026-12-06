@@ -1,6 +1,6 @@
 import type { Actions, PageServerLoad } from "./$types";
-import { SessionFetcher, StudentFetcher } from "$lib/fetchers";
-import { BACKEND_DOMAIN, toLocalISOString } from "$lib";
+import { SessionFetcher, StudentFetcher } from "#lib/fetchers.ts";
+import { BACKEND_DOMAIN, toLocalISOString } from "#lib";
 
 export const load: PageServerLoad = async ({ fetch, url }) => {
   const studentFetcher = StudentFetcher(fetch, url);

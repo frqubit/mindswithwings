@@ -1,5 +1,5 @@
 import type { Actions, PageServerLoad } from "./$types";
-import { DepositFetcher, ClientFetcher } from "$lib/fetchers";
+import { DepositFetcher, ClientFetcher } from "#lib/fetchers.ts";
 
 export const load: PageServerLoad = async ({ fetch, url }) => {
   const clientFetcher = ClientFetcher(fetch, url);

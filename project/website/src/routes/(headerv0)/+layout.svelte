@@ -1,5 +1,5 @@
 <script lang="ts">
-    import Header from "$lib/components/layout/Header.svelte";
+    import Header from "#lib/components/layout/Header.svelte";
 
     let { children, data } = $props();
 </script>

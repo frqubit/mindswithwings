@@ -4,8 +4,8 @@
         SessionFetcher,
         ClientFetcher,
         type FetcherOutput,
-    } from "$lib/fetchers";
-    import { send_cookie_fetch, getDateStringOffset } from "$lib";
+    } from "#lib/fetchers.ts";
+    import { send_cookie_fetch, getDateStringOffset } from "#lib";
 
     const MONTHS = [
         "January",

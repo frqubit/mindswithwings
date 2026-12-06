@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { type LatestFormat as StudentNoteFormat } from "$lib/backend/webdata/student_note";
+    import { type LatestFormat as StudentNoteFormat } from "#lib/backend/webdata/student_note.ts";
     import ListString from "./input/ListString.svelte";
 
     interface StudentNoteProps {

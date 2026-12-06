@@ -1,15 +1,15 @@
 <script lang="ts">
-    import { WEBSITE_URI } from "$lib";
+    import { WEBSITE_URI } from "#lib";
     import {
         EC_PASSWORD_RESET_REQUIRED,
         EC_SUCCESS,
-    } from "$lib/backend/utils/errorcode";
+    } from "#lib/backend/utils/errorcode.ts";
     import {
         AuthFetcher,
         FetcherWithDefaultClientSettings,
-    } from "$lib/fetchers";
-    import { EMAIL_RE } from "$lib/backend/utils/regexes";
-    import { localUserInfo } from "$lib/utils/user_utils.svelte";
+    } from "#lib/fetchers.ts";
+    import { EMAIL_RE } from "#lib/backend/utils/regexes.ts";
+    import { localUserInfo } from "#lib/utils/user_utils.svelte.ts";
     import EnsureSingleClickBtn from "../input/EnsureSingleClickBtn.svelte";
 
     let email = $state("");

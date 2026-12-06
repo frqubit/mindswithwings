@@ -2,10 +2,10 @@
     import {
         AuthFetcher,
         FetcherWithDefaultClientSettings,
-    } from "$lib/fetchers";
-    import { EMAIL_RE } from "$lib/backend/utils/regexes";
+    } from "#lib/fetchers.ts";
+    import { EMAIL_RE } from "#lib/backend/utils/regexes.ts";
     import EnsureSingleClickBtn from "../input/EnsureSingleClickBtn.svelte";
-    import { EC_SUCCESS } from "$lib/backend/utils/errorcode";
+    import { EC_SUCCESS } from "#lib/backend/utils/errorcode.ts";
 
     let email = $state("");
     let error_result = $state("");

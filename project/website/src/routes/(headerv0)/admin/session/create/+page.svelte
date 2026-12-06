@@ -3,8 +3,8 @@
     import {
         SessionFetcher,
         FetcherWithDefaultClientSettings,
-    } from "$lib/fetchers";
-    import { toLocalISOString } from "$lib";
+    } from "#lib/fetchers.ts";
+    import { toLocalISOString } from "#lib";
 
     let { data }: PageProps = $props();
 

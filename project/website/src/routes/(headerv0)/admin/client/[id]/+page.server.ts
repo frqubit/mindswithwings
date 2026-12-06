@@ -1,6 +1,6 @@
 import type { Actions, PageServerLoad } from "./$types";
-import { SessionFetcher, ClientFetcher } from "$lib/fetchers";
-import { BACKEND_DOMAIN } from "$lib";
+import { SessionFetcher, ClientFetcher } from "#lib/fetchers.ts";
+import { BACKEND_DOMAIN } from "#lib";
 import { redirect } from "@sveltejs/kit";
 
 // interface SessionsAndDeposits {

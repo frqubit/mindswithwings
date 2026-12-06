@@ -1,12 +1,12 @@
 <script lang="ts">
-    import { C_MYSELF } from "$lib/backend/utils/constants";
+    import { C_MYSELF } from "#lib/backend/utils/constants.ts";
     import {
         FetcherWithDefaultClientSettings,
         ClientFetcher,
-    } from "$lib/fetchers";
-    import { date_minutes_to_duration_string } from "$lib/utils/display_utils";
-    import { ClientPromise } from "$lib/utils/promise_utils";
-    import { UserInfoCls } from "$lib/utils/user_utils.svelte";
+    } from "#lib/fetchers.ts";
+    import { date_minutes_to_duration_string } from "#lib/utils/display_utils.ts";
+    import { ClientPromise } from "#lib/utils/promise_utils.ts";
+    import { UserInfoCls } from "#lib/utils/user_utils.svelte.ts";
 
     const {
         userInfoPromise,

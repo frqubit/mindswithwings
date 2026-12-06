@@ -1,18 +1,18 @@
 <script lang="ts">
-    import { C_MYSELF } from "$lib/backend/utils/constants";
-    import Footer from "$lib/components/layout/Footer.svelte";
-    import Header from "$lib/components/layout/Header.svelte";
+    import { C_MYSELF } from "#lib/backend/utils/constants.ts";
+    import Footer from "#lib/components/layout/Footer.svelte";
+    import Header from "#lib/components/layout/Header.svelte";
     import {
         FetcherWithDefaultClientSettings,
         ClientFetcher,
-    } from "$lib/fetchers";
-    import { cents_to_dollar_string } from "$lib/utils/display_utils";
-    import { ClientPromise } from "$lib/utils/promise_utils";
+    } from "#lib/fetchers.ts";
+    import { cents_to_dollar_string } from "#lib/utils/display_utils.ts";
+    import { ClientPromise } from "#lib/utils/promise_utils.ts";
     import {
         month_string_from_getMonth,
         shortdate_string_from_date,
-    } from "$lib/utils/time_utils";
-    import { setTitle } from "$lib/components/layout/PageTitle.svelte";
+    } from "#lib/utils/time_utils.ts";
+    import { setTitle } from "#lib/components/layout/PageTitle.svelte";
 
     const pastInvoicesPromise = new ClientPromise(async () => {
         const fetcher = FetcherWithDefaultClientSettings(ClientFetcher);

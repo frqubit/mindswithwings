@@ -1,10 +1,10 @@
 <script lang="ts">
-    import { localUserInfo, UserInfoCls } from "$lib/utils/user_utils.svelte";
+    import { localUserInfo, UserInfoCls } from "#lib/utils/user_utils.svelte.ts";
     import {
         FetcherWithDefaultClientSettings,
         ClientFetcher,
-    } from "$lib/fetchers";
-    import { BACKEND_DOMAIN } from "$lib";
+    } from "#lib/fetchers.ts";
+    import { BACKEND_DOMAIN } from "#lib";
     import { onMount } from "svelte";
 
     async function get_clients() {

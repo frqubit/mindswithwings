@@ -2,9 +2,9 @@
     import {
         FetcherWithDefaultClientSettings,
         SessionFetcher,
-    } from "$lib/fetchers";
-    import { ClientPromise, NotOnClient } from "$lib/utils/promise_utils.js";
-    import { localUserInfo } from "$lib/utils/user_utils.svelte.js";
+    } from "#lib/fetchers.ts";
+    import { ClientPromise, NotOnClient } from "#lib/utils/promise_utils.js";
+    import { localUserInfo } from "#lib/utils/user_utils.svelte.js";
 
     const { params } = $props();
 

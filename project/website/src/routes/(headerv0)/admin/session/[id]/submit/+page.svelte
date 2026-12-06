@@ -1,14 +1,14 @@
 <script lang="ts">
-    import { send_cookie_fetch, toLocalISOString } from "$lib";
+    import { send_cookie_fetch, toLocalISOString } from "#lib";
     import type { PageProps } from "./$types";
     import {
         FetcherWithDefaultClientSettings,
         SessionFetcher,
-    } from "$lib/fetchers";
+    } from "#lib/fetchers.ts";
     import { goto } from "$app/navigation";
-    import { SessionCompletion } from "$lib/backend/entities/Session.enum";
-    import SessionNote from "$lib/components/SessionNote.svelte";
-    import ListString from "$lib/components/input/ListString.svelte";
+    import { SessionCompletion } from "#lib/backend/entities/Session.enum.ts";
+    import SessionNote from "#lib/components/SessionNote.svelte";
+    import ListString from "#lib/components/input/ListString.svelte";
 
     let { data }: PageProps = $props();
 

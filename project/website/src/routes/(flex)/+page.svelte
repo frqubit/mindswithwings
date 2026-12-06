@@ -1,8 +1,8 @@
 <script>
-    import { SIGNIN_URL } from "$lib";
-    import index_sideimg from "$lib/assets/index_sideimg.jpg";
-    import solidbook_iconsvg from "$lib/assets/icons/solid_book.svg";
-    import SignInForm from "$lib/components/forms/SignInForm.svelte";
+    import { SIGNIN_URL } from "#lib";
+    import index_sideimg from "#lib/assets/index_sideimg.jpg";
+    import solidbook_iconsvg from "#lib/assets/icons/solid_book.svg";
+    import SignInForm from "#lib/components/forms/SignInForm.svelte";
     import { page } from "$app/state";
 
     let pageerr = $derived(page.url.searchParams.get("perr"));

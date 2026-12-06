@@ -1,6 +1,6 @@
 <script lang="ts">
-    import { SessionCompletion } from "$lib/backend/entities/Session.enum";
-    import { SessionFetcher, type FetcherOutput } from "$lib/fetchers";
+    import { SessionCompletion } from "#lib/backend/entities/Session.enum.ts";
+    import { SessionFetcher, type FetcherOutput } from "#lib/fetchers.ts";
 
     interface CalendarTileProps {
         session: FetcherOutput<typeof SessionFetcher, "FindAll">[number];

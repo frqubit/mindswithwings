@@ -1,13 +1,13 @@
 <script lang="ts">
     import type { PageData } from "./$types";
-    import CalendarTile from "$lib/components/CalendarTile.svelte";
-    import { ClientPromise } from "$lib/utils/promise_utils";
+    import CalendarTile from "#lib/components/CalendarTile.svelte";
+    import { ClientPromise } from "#lib/utils/promise_utils.ts";
     import {
         FetcherWithDefaultClientSettings,
         SessionFetcher,
-    } from "$lib/fetchers";
+    } from "#lib/fetchers.ts";
     import { page } from "$app/state";
-    import dayjs from "$lib/dayjs.js";
+    import dayjs from "#lib/dayjs.js";
 
     let { data } = $props();
 

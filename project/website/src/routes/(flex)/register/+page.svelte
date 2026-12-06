@@ -1,8 +1,8 @@
 <script>
-    import { SIGNIN_URL } from "$lib";
-    import index_sideimg from "$lib/assets/index_sideimg.jpg";
-    import solidbook_iconsvg from "$lib/assets/icons/solid_book.svg";
-    import RegisterForm from "$lib/components/forms/RegisterForm.svelte";
+    import { SIGNIN_URL } from "#lib";
+    import index_sideimg from "#lib/assets/index_sideimg.jpg";
+    import solidbook_iconsvg from "#lib/assets/icons/solid_book.svg";
+    import RegisterForm from "#lib/components/forms/RegisterForm.svelte";
 </script>
 
 <div

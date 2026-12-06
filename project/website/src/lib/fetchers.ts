@@ -6,13 +6,9 @@ import { SessionFetcher as SessionFetcherInternal } from "./backend/modules/sess
 import { AuthFetcher as AuthFetcherInternal } from "./backend/modules/auth/Auth.handlers";
 export type { FetcherOutput } from "./backend/utils/handler_utils";
 export { send_cookie_fetch } from "./index";
-import {
-  BACKEND_DOMAIN,
-  send_cookie_fetch,
-  SIGNIN_URL,
-  WEBSITE_URI,
-} from "$lib";
-import { browser } from "$app/environment";
+
+import { BACKEND_DOMAIN, send_cookie_fetch, SIGNIN_URL, WEBSITE_URI } from "#lib";
+import { browser } from "$app/env";
 
 const client_redirect: typeof redirect = (code, href) => {
   window.location.href = href.toString();

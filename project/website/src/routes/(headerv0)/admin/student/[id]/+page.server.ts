@@ -1,5 +1,5 @@
 import type { Actions, PageServerLoad } from "./$types";
-import { SessionFetcher, StudentFetcher } from "$lib/fetchers";
+import { SessionFetcher, StudentFetcher } from "#lib/fetchers.ts";
 import { redirect } from "@sveltejs/kit";
 
 // interface SessionsAndDeposits {

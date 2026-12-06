@@ -1,9 +1,9 @@
 <script lang="ts">
-    import { dev } from "$app/environment";
-    import { SIGNIN_URL, SIGNOUT_URL } from "$lib";
-    import { localUserInfo } from "$lib/utils/user_utils.svelte.js";
+    import { dev } from '$app/env';
+    import { SIGNIN_URL, SIGNOUT_URL } from "#lib";
+    import { localUserInfo } from "#lib/utils/user_utils.svelte.js";
     import AdminBe from "../AdminBe.svelte";
-    import Hamburger from "$lib/assets/hamburger.svg";
+    import Hamburger from "#lib/assets/hamburger.svg";
     import { onNavigate } from "$app/navigation";
 
     let userInfo = localUserInfo();
@@ -11,6 +11,8 @@
     let hamburgered = $state(false);
 
     onNavigate((navigation) => {
+        if (navigation.shallow && navigation.type === 'goto') return;
+
         hamburgered = false;
     });
 </script>
@@ -18,7 +20,10 @@
 <div
     class="w-full px-8 py-3 flex flex-row items-center gap-x-10 relative bg-gray-200"
 >
-    <button class="md:hidden" onclick={() => (hamburgered = !hamburgered)}>
+    <button
+        class="md:hidden"
+        onclick={() => hamburgered = !hamburgered}
+    >
         <img src={Hamburger} class="h-full" alt="hamburger" />
     </button>
     <div

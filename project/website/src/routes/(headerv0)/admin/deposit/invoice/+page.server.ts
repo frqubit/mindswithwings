@@ -1,4 +1,4 @@
-import { ClientFetcher } from "$lib/fetchers";
+import { ClientFetcher } from "#lib/fetchers.ts";
 import type { PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ fetch, url }) => {

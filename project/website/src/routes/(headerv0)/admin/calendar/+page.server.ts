@@ -1,6 +1,6 @@
 import type { PageServerLoad } from "./$types";
-import { SessionFetcher } from "$lib/fetchers";
-import { BACKEND_DOMAIN } from "$lib";
+import { SessionFetcher } from "#lib/fetchers.ts";
+import { BACKEND_DOMAIN } from "#lib";
 
 const MS_IN_DAY = 1000 * 60 * 60 * 24;
 const MS_IN_WEEK = 1000 * 60 * 60 * 24 * 7;

@@ -1,14 +1,14 @@
 <script lang="ts">
-    import { WEBSITE_URI } from "$lib";
+    import { WEBSITE_URI } from "#lib";
     import {
         EC_EXPIRED_SESSION,
         EC_SUCCESS,
-    } from "$lib/backend/utils/errorcode";
+    } from "#lib/backend/utils/errorcode.ts";
     import {
         AuthFetcher,
         FetcherWithDefaultClientSettings,
-    } from "$lib/fetchers";
-    import { localUserInfo } from "$lib/utils/user_utils.svelte";
+    } from "#lib/fetchers.ts";
+    import { localUserInfo } from "#lib/utils/user_utils.svelte.ts";
     import EnsureSingleClickBtn from "../input/EnsureSingleClickBtn.svelte";
 
     interface SetPasswordFormProps {

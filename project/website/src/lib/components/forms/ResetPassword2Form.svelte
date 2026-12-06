@@ -1,10 +1,10 @@
 <script lang="ts">
-    import { EC_SUCCESS } from "$lib/backend/utils/errorcode";
+    import { EC_SUCCESS } from "#lib/backend/utils/errorcode.ts";
     import {
         AuthFetcher,
         FetcherWithDefaultClientSettings,
-    } from "$lib/fetchers";
-    import { localUserInfo } from "$lib/utils/user_utils.svelte";
+    } from "#lib/fetchers.ts";
+    import { localUserInfo } from "#lib/utils/user_utils.svelte.ts";
     import EnsureSingleClickBtn from "../input/EnsureSingleClickBtn.svelte";
 
     interface SetPasswordFormProps {

@@ -1,6 +1,6 @@
-import { dev } from "$app/environment";
+import { dev } from "$app/env";
 
-// place files you want to import through the `$lib` alias in this folder.
+// place files you want to import through the `#lib` alias in this folder.
 export const WEBSITE_URI = dev
   ? "http://localhost:5173"
   : "https://mindswithwings.com";
@@ -63,20 +63,7 @@ export function toLocalISOString(date: Date) {
   const pad = (n: number) => n.toString().padStart(2, "0");
   const offset = getDateStringOffset();
 
-  return (
-    date.getFullYear() +
-    "-" +
-    pad(date.getMonth() + 1) +
-    "-" +
-    pad(date.getDate()) +
-    "T" +
-    pad(date.getHours()) +
-    ":" +
-    pad(date.getMinutes()) +
-    ":" +
-    pad(date.getSeconds()) +
-    offset
-  );
+  return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()) + "T" + pad(date.getHours()) + ":" + pad(date.getMinutes()) + ":" + pad(date.getSeconds()) + offset;
 }
 
 export const MS_PER_MINUTE = 1000 * 60;

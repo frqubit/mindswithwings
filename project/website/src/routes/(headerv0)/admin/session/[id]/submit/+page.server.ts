@@ -1,6 +1,6 @@
 import type { Actions, PageServerLoad } from "./$types";
-import { SessionFetcher } from "$lib/fetchers";
-import { BACKEND_DOMAIN, MS_PER_WEEK } from "$lib";
+import { SessionFetcher } from "#lib/fetchers.ts";
+import { BACKEND_DOMAIN, MS_PER_WEEK } from "#lib";
 import { error } from "@sveltejs/kit";
 
 export const load: PageServerLoad = async ({ fetch, url, params }) => {

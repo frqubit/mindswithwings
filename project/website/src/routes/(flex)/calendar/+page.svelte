@@ -1,20 +1,20 @@
 <script lang="ts">
-    import { MS_PER_MINUTE } from "$lib";
-    import { SessionCompletion } from "$lib/backend/entities/Session.enum";
-    import { C_MYSELF } from "$lib/backend/utils/constants";
-    import Footer from "$lib/components/layout/Footer.svelte";
-    import Header from "$lib/components/layout/Header.svelte";
-    import SessionNote from "$lib/components/SessionNote.svelte";
+    import { MS_PER_MINUTE } from "#lib";
+    import { SessionCompletion } from "#lib/backend/entities/Session.enum.ts";
+    import { C_MYSELF } from "#lib/backend/utils/constants.ts";
+    import Footer from "#lib/components/layout/Footer.svelte";
+    import Header from "#lib/components/layout/Header.svelte";
+    import SessionNote from "#lib/components/SessionNote.svelte";
     import {
         SessionFetcher,
         FetcherWithDefaultClientSettings,
         type FetcherOutput,
-    } from "$lib/fetchers";
-    import { date_minutes_to_duration_string } from "$lib/utils/display_utils";
-    import { ClientPromise } from "$lib/utils/promise_utils";
-    import { shortdate_string_from_date } from "$lib/utils/time_utils";
-    import { localUserInfo } from "$lib/utils/user_utils.svelte";
-    import { setTitle } from "$lib/components/layout/PageTitle.svelte";
+    } from "#lib/fetchers.ts";
+    import { date_minutes_to_duration_string } from "#lib/utils/display_utils.ts";
+    import { ClientPromise } from "#lib/utils/promise_utils.ts";
+    import { shortdate_string_from_date } from "#lib/utils/time_utils.ts";
+    import { localUserInfo } from "#lib/utils/user_utils.svelte.ts";
+    import { setTitle } from "#lib/components/layout/PageTitle.svelte";
     import { SvelteMap } from "svelte/reactivity";
 
     let position = $state(0);

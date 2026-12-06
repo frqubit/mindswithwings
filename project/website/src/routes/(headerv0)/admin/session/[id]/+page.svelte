@@ -1,11 +1,11 @@
 <script lang="ts">
-    import { send_cookie_fetch } from "$lib";
-    import SessionNote from "$lib/components/SessionNote.svelte";
+    import { send_cookie_fetch } from "#lib";
+    import SessionNote from "#lib/components/SessionNote.svelte";
     import {
         StudentFetcher,
         SessionFetcher,
         FetcherWithDefaultClientSettings,
-    } from "$lib/fetchers";
+    } from "#lib/fetchers.ts";
     import type { PageProps } from "./$types";
 
     let { data, params }: PageProps = $props();

@@ -2,8 +2,8 @@
     import {
         FetcherWithDefaultClientSettings,
         ClientFetcher,
-    } from "$lib/fetchers";
-    import { UserInfoCls } from "$lib/utils/user_utils.svelte";
+    } from "#lib/fetchers.ts";
+    import { UserInfoCls } from "#lib/utils/user_utils.svelte.ts";
 
     const {
         userInfoPromise,

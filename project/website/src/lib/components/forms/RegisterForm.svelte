@@ -1,9 +1,9 @@
 <script lang="ts">
-    import { EC_SUCCESS } from "$lib/backend/utils/errorcode";
+    import { EC_SUCCESS } from "#lib/backend/utils/errorcode.ts";
     import {
         AuthFetcher,
         FetcherWithDefaultClientSettings,
-    } from "$lib/fetchers";
+    } from "#lib/fetchers.ts";
     import EnsureSingleClickBtn from "../input/EnsureSingleClickBtn.svelte";
 
     let signup_code = $state("");

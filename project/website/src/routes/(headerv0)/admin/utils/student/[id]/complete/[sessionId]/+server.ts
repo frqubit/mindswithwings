@@ -1,5 +1,5 @@
-import { BACKEND_DOMAIN } from "$lib";
-import { SessionFetcher } from "$lib/fetchers";
+import { BACKEND_DOMAIN } from "#lib";
+import { SessionFetcher } from "#lib/fetchers.ts";
 import { redirect } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 

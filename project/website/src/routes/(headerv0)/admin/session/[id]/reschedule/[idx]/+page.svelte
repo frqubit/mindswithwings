@@ -1,7 +1,7 @@
 <script lang="ts">
-    import { send_cookie_fetch, toLocalISOString } from "$lib";
+    import { send_cookie_fetch, toLocalISOString } from "#lib";
     import type { PageProps } from "./$types";
-    import { SessionFetcher } from "$lib/fetchers";
+    import { SessionFetcher } from "#lib/fetchers.ts";
     import { goto } from "$app/navigation";
 
     let { data }: PageProps = $props();

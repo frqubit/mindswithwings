@@ -1,12 +1,12 @@
-import { browser } from "$app/environment";
-import { DeFailure, SerFailure } from "$lib/backend/utils/serde_utils";
+import { browser } from "$app/env";
+import { DeFailure, SerFailure } from "#lib/backend/utils/serde_utils.ts";
 import {
   LatestVersion as LatestUserInfoVersion,
   type LatestFormat as LatestUserInfoFormat,
   AnyVersion as AnyUserInfoVersion,
-} from "$lib/backend/webdata/user_info";
-import { AnyVersion as AnyAuthTokenVersion } from "$lib/backend/webdata/auth_token";
-import { AuthFetcher, FetcherWithDefaultClientSettings } from "$lib/fetchers";
+} from "#lib/backend/webdata/user_info.ts";
+import { AnyVersion as AnyAuthTokenVersion } from "#lib/backend/webdata/auth_token.ts";
+import { AuthFetcher, FetcherWithDefaultClientSettings } from "#lib/fetchers.ts";
 import { getCookie } from "./cookie_utils";
 
 interface StudentBasics {
