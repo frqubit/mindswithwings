@@ -1,10 +1,12 @@
 <script lang="ts">
     import { EC_SUCCESS } from "#lib/backend/utils/errorcode.ts";
+    import { WEBSITE_URI } from "#lib";
     import {
         AuthFetcher,
         FetcherWithDefaultClientSettings,
     } from "#lib/fetchers.ts";
     import EnsureSingleClickBtn from "../input/EnsureSingleClickBtn.svelte";
+    import { goto } from "$app/navigation";
 
     let signup_code = $state("");
     let email = $state("");
@@ -20,7 +22,9 @@
         });
 
         if (EC_SUCCESS.matches(result)) {
-            window.location.href = "/";
+            goto("/", {
+                state: { msgcode: "temppassword" },
+            });
         } else {
             error_result = result.repr;
             console.error(result.repr);

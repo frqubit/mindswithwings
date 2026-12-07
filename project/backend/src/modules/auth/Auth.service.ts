@@ -369,7 +369,7 @@ export class AuthService {
 
     if (!client) return EC_INVALID_REGISTERCODE;
 
-    if (!EMAIL_RE.test(signup_code)) {
+    if (!EMAIL_RE.test(userEmail)) {
       return EC_INVALID_REGISTERCODE;
     }
 

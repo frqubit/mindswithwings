@@ -9,6 +9,7 @@
         FetcherWithDefaultClientSettings,
     } from "#lib/fetchers.ts";
     import { localUserInfo } from "#lib/utils/user_utils.svelte.ts";
+    import { goto } from "$app/navigation";
     import EnsureSingleClickBtn from "../input/EnsureSingleClickBtn.svelte";
 
     interface SetPasswordFormProps {
@@ -78,12 +79,11 @@
                 window.location.href = "/homepage";
             }
         } else if (EC_EXPIRED_SESSION.matches(result)) {
-            const new_url = new URL("/", WEBSITE_URI);
-            new_url.search = new URLSearchParams({
-                perr: "Your session has expired, please sign in again",
-            }).toString();
-
-            window.location.href = new_url.toString();
+            goto("/", {
+                state: {
+                    msgcode: "sessionexpired",
+                },
+            });
         } else {
             error_result = result.repr;
         }

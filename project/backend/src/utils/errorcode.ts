@@ -80,7 +80,7 @@ export class StatefulErrorCode<
     };
   }
 
-  get state(): T {
+  get state(): SerdeT<T> {
     if (this._state === undefined) {
       throw new Error(
         'Do not interact with non-instanceof call representation',

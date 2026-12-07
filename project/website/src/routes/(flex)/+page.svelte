@@ -1,11 +1,26 @@
-<script>
+<script lang="ts">
     import { SIGNIN_URL } from "#lib";
     import index_sideimg from "#lib/assets/index_sideimg.jpg";
     import solidbook_iconsvg from "#lib/assets/icons/solid_book.svg";
     import SignInForm from "#lib/components/forms/SignInForm.svelte";
     import { page } from "$app/state";
 
-    let pageerr = $derived(page.url.searchParams.get("perr"));
+    const MESSAGES: Record<string, { text: string; is_err: boolean }> = {
+        sessionexpired: {
+            text: "Your session has expired, please sign in again",
+            is_err: true,
+        },
+        temppassword: {
+            text: "A temporary password has been sent to your email",
+            is_err: false,
+        },
+    };
+
+    let msgcode = $derived(page.state.msgcode);
+
+    let message = $derived(
+        msgcode ? (MESSAGES[msgcode] ?? undefined) : undefined,
+    );
 </script>
 
 <div
@@ -27,8 +42,10 @@
                 Check your child's<br />tutoring progress here
             </h1>
 
-            <span class="self-start mb-1 ml-3 text-red-700 text-sm">
-                {pageerr}
+            <span
+                class={`self-start mb-1 ml-3 ${message?.is_err ? "text-red-700" : "text-blue-700"} text-sm`}
+            >
+                {message?.text}
             </span>
             <SignInForm />
         </div>

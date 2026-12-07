@@ -5,7 +5,9 @@ declare global {
     // interface Error {}
     // interface Locals {}
     // interface PageData {}
-    // interface PageState {}
+    interface PageState {
+      msgcode?: string;
+    }
     // interface Platform {}
   }
   const __GIT_HASH__: string;
