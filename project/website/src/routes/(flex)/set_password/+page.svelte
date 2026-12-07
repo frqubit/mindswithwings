@@ -4,9 +4,32 @@
     import solidbook_iconsvg from "#lib/assets/icons/solid_book.svg";
     import SetPasswordForm from "#lib/components/forms/SetPasswordForm.svelte";
     import { page } from "$app/state";
+    import { pad2zeros } from "#lib/backend/utils/format_utils.ts";
+    import { goto } from "$app/navigation";
 
     let email = $derived(page.url.searchParams.get("email"));
     let session = $derived(page.url.searchParams.get("session"));
+
+    let timeLeft = $state(150);
+    let timeDisplay = $derived(
+        `${Math.floor(timeLeft / 60)}:${pad2zeros(timeLeft % 60)}`,
+    );
+
+    $effect(() => {
+        const interval = setInterval(() => {
+            if (timeLeft == 0) {
+                goto("/", {
+                    state: {
+                        msgcode: "sessionexpired",
+                    },
+                });
+            } else {
+                timeLeft -= 1;
+            }
+        }, 1000);
+
+        return () => clearInterval(interval);
+    });
 </script>
 
 <div
@@ -27,6 +50,10 @@
             >
                 Set your password<br />to continue
             </h1>
+
+            <span class={`self-start mb-1 ml-3 text-blue-700 text-sm`}>
+                Time left: {timeDisplay}
+            </span>
 
             {#if email != null}
                 <SetPasswordForm {email} session={session ?? ""} />
