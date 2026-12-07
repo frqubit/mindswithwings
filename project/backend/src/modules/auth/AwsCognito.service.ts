@@ -125,6 +125,11 @@ const _EmptyLocalAwsCognitoData: LocalAwsCognitoData = {
   },
 };
 
+interface CognitoFullSecret {
+  Production: CognitoSecret;
+  Development: CognitoSecret;
+}
+
 interface CognitoSecret {
   UserPoolId: string;
   ClientId: string;
@@ -162,13 +167,13 @@ export class AwsCognitoService {
         }),
       )
       .then((res) => res.SecretString)
-      .then((ss) => (ss ? (JSON.parse(ss) as CognitoSecret) : undefined));
+      .then((ss) => (ss ? (JSON.parse(ss) as CognitoFullSecret) : undefined));
 
     if (response === undefined) {
       throw new Error('Cannot get cognito secret');
     }
 
-    return response;
+    return DEV ? response.Development : response.Production;
   }
 
   constructor(cognitodata: CognitoSecret) {
