@@ -311,10 +311,10 @@ export class AwsCognitoService {
     return (await resp.json()) as Tokens;
   }
 
-  async createUserFromEmailDev(email: string): Promise<null | Error> {
-    const temporaryPassword =
-      'Pw!' + (Math.random() + 1).toString(36).substring(2);
-
+  async createUserFromEmailDev(
+    email: string,
+    temporaryPassword: string,
+  ): Promise<null | Error> {
     if (!this.localAwsCognitoData)
       return gen_error('not dev yet called dev createUser');
 
@@ -328,10 +328,7 @@ export class AwsCognitoService {
     return null;
   }
 
-  async createUserFromEmail(email: string) {
-    const temporaryPassword =
-      'Pw!7' + (Math.random() + 1).toString(36).substring(2);
-
+  async createUserFromEmail(email: string, temporaryPassword: string) {
     if (DEV) this.logger.log(`Temporary password: ${temporaryPassword}`);
 
     const command = new AdminCreateUserCommand({
@@ -343,6 +340,7 @@ export class AwsCognitoService {
         { Name: 'email_verified', Value: 'true' },
       ],
       DesiredDeliveryMediums: ['EMAIL'],
+      MessageAction: 'SUPPRESS',
     });
 
     try {

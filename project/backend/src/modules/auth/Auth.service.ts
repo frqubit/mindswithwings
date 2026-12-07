@@ -336,6 +336,44 @@ export class AuthService {
     return null;
   }
 
+  async sendTemporaryPasswordEmail(userEmail: string, tempPassword: string) {
+    const command = new SendEmailCommand({
+      FromEmailAddress: `noreply@${EMAIL_DOMAIN}`,
+      Destination: {
+        ToAddresses: [userEmail],
+      },
+      Content: {
+        Simple: {
+          Body: {
+            Html: {
+              Data: `
+              <span>Your account has been created</span>
+              <br>
+              <p>Email: ${userEmail}</p>
+              <p>Password: ${tempPassword}</p>
+              <br>
+              <span>You can sign in to your account <a href="${WEBSITE_URI}">here</a>.
+              `,
+              Charset: 'UTF-8',
+            },
+          },
+          Subject: {
+            Data: 'Your temporary password',
+            Charset: 'UTF-8',
+          },
+        },
+      },
+    });
+
+    try {
+      await this.ses_client.send(command);
+      return EC_SUCCESS;
+    } catch (e) {
+      this.logger.error(`Error passwordResetStep1: ${e}`);
+      return EC_INTERNAL_ERROR;
+    }
+  }
+
   async createUserForClient(
     signup_code: string,
     userEmail: string,
@@ -351,15 +389,20 @@ export class AuthService {
       return EC_INVALID_REGISTERCODE;
     }
 
-    const username =
-      await this.awsCognitoService.createUserFromEmail(userEmail);
+    const temporaryPassword =
+      'Pw!7' + (Math.random() + 1).toString(36).substring(2);
+
+    const username = await this.awsCognitoService.createUserFromEmail(
+      userEmail,
+      temporaryPassword,
+    );
 
     if (typeof username === 'string') {
       client.user_account = username;
       await this.clientRepository.save(client);
     }
 
-    return EC_SUCCESS;
+    return await this.sendTemporaryPasswordEmail(userEmail, temporaryPassword);
   }
 
   async createUserForClientDev(signup_code: string, userEmail: string) {
@@ -373,13 +416,18 @@ export class AuthService {
       return EC_INVALID_REGISTERCODE;
     }
 
-    await this.awsCognitoService.createUserFromEmailDev(userEmail);
+    const temporaryPassword =
+      'Pw!7' + (Math.random() + 1).toString(36).substring(2);
 
-    // TODO dev should never override the database user_account, instead use it
+    await this.awsCognitoService.createUserFromEmailDev(
+      userEmail,
+      temporaryPassword,
+    );
+
     client.user_account = userEmail;
     await this.clientRepository.save(client);
 
-    return EC_SUCCESS;
+    return await this.sendTemporaryPasswordEmail(userEmail, temporaryPassword);
   }
 
   public async forgotPasswordStep1(
