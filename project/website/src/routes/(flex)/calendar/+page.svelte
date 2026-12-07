@@ -16,6 +16,8 @@
     import { localUserInfo } from "#lib/utils/user_utils.svelte.ts";
     import { setTitle } from "#lib/components/layout/PageTitle.svelte";
     import { SvelteMap } from "svelte/reactivity";
+    import ArrowLeft from "./Icon_ArrowLeft.svelte";
+    import ArrowRight from "./Icon_ArrowRight.svelte";
 
     let position = $state(0);
     let basic_pagecache = new Map<
@@ -255,9 +257,9 @@
                             activeSessionId = null;
                         }}
                         disabled={currentPage.page_codes.previous === ""}
-                        class="disabled:invisible"
+                        class="disabled:invisible icon-changecolor-btn"
                     >
-                        Back
+                        <ArrowLeft />
                     </button>
                     <button
                         onclick={() => {
@@ -275,9 +277,9 @@
                             activeSessionId = null;
                         }}
                         disabled={currentPage.page_codes.next === ""}
-                        class="disabled:invisible"
+                        class="disabled:invisible icon-changecolor-btn"
                     >
-                        Next
+                        <ArrowRight />
                     </button>
                 {/if}
             </div>
@@ -286,3 +288,20 @@
 </div>
 
 <Footer />
+
+<style>
+    .icon-changecolor-btn {
+        --fill: none;
+        --stroke: #000000;
+    }
+
+    .icon-changecolor-btn:hover {
+        --fill: #000000;
+        --stroke: #ffffff;
+    }
+
+    .icon-changecolor-btn:active {
+        --fill: none;
+        --stroke: #000000;
+    }
+</style>
