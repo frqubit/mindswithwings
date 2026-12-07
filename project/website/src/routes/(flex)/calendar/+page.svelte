@@ -253,11 +253,14 @@
                 {#if currentPage}
                     <button
                         onclick={() => {
-                            position -= 1;
-                            activeSessionId = null;
+                            if (basic_pagecache.has("" + position)) {
+                                position -= 1;
+                                activeSessionId = null;
+                            }
                         }}
-                        disabled={currentPage.page_codes.previous === ""}
-                        class="disabled:invisible icon-changecolor-btn"
+                        disabled={currentPage.page_codes.previous === "" ||
+                            !basic_pagecache.has("" + position)}
+                        class="icon-changecolor-btn"
                     >
                         <ArrowLeft />
                     </button>
@@ -273,11 +276,14 @@
                     </button>
                     <button
                         onclick={() => {
-                            position += 1;
-                            activeSessionId = null;
+                            if (basic_pagecache.has("" + position)) {
+                                position += 1;
+                                activeSessionId = null;
+                            }
                         }}
-                        disabled={currentPage.page_codes.next === ""}
-                        class="disabled:invisible icon-changecolor-btn"
+                        disabled={currentPage.page_codes.next === "" ||
+                            !basic_pagecache.has("" + position)}
+                        class="icon-changecolor-btn"
                     >
                         <ArrowRight />
                     </button>
@@ -293,15 +299,24 @@
     .icon-changecolor-btn {
         --fill: none;
         --stroke: #000000;
+        --outstroke: #000000;
     }
 
-    .icon-changecolor-btn:hover {
+    .icon-changecolor-btn:disabled {
+        --fill: none;
+        --stroke: #888888;
+        --outstroke: #888888;
+    }
+
+    .icon-changecolor-btn:hover:not(:disabled) {
         --fill: #000000;
         --stroke: #ffffff;
+        --outstroke: #000000;
     }
 
-    .icon-changecolor-btn:active {
+    .icon-changecolor-btn:active:not(:disabled) {
         --fill: none;
         --stroke: #000000;
+        --outstroke: #000000;
     }
 </style>
