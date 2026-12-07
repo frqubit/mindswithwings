@@ -96,7 +96,7 @@ export class AuthService {
 
     const hash = crypto.hash(
       'sha256',
-      `${serialized}${process.env.COGNITO_CLIENT_SECRET}`,
+      `${serialized}${this.awsCognitoService.cognitodata.ClientSecret}`,
       'hex',
     );
 
@@ -143,7 +143,7 @@ export class AuthService {
 
     const hash = crypto.hash(
       'sha256',
-      `${serialized}${process.env.COGNITO_CLIENT_SECRET}`,
+      `${serialized}${this.awsCognitoService.cognitodata.ClientSecret}`,
       'hex',
     );
 
@@ -183,7 +183,7 @@ export class AuthService {
 
     const hash = crypto.hash(
       'sha256',
-      `${serialized}${process.env.COGNITO_CLIENT_SECRET}`,
+      `${serialized}${this.awsCognitoService.cognitodata.ClientSecret}`,
       'hex',
     );
 
@@ -218,7 +218,7 @@ export class AuthService {
 
     const hash = crypto.hash(
       'sha256',
-      `${serialized}${process.env.COGNITO_CLIENT_SECRET}`,
+      `${serialized}${this.awsCognitoService.cognitodata.ClientSecret}`,
       'hex',
     );
 
@@ -267,7 +267,7 @@ export class AuthService {
     if (this.rsa_keys) return this.rsa_keys;
 
     const md = forge.md.sha256.create();
-    md.update(process.env.COGNITO_CLIENT_SECRET);
+    md.update(this.awsCognitoService.cognitodata.ClientSecret);
     const seed = md.digest().toHex();
 
     const prng = forge.random.createInstance();

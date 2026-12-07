@@ -1,5 +1,5 @@
 import { DEV, REDIRECT_URI } from '@/src/config';
-import { FORCE_COGNITO } from '@/src/config-serveronly';
+import { COGNITO_SECRETS_NAME, FORCE_COGNITO } from '@/src/config-serveronly';
 import { AuthProblem } from '@/src/utils/auth_utils';
 import {
   BuiltinSerdeType,
@@ -54,6 +54,10 @@ import {
   EC_SUCCESS,
   EC_TOO_MANY_REQUESTS,
 } from '@/src/utils/errorcode';
+import {
+  GetSecretValueCommand,
+  SecretsManagerClient,
+} from '@aws-sdk/client-secrets-manager';
 
 interface AuthTokenPayload {
   // Are we passing an auth code or a refresh token
@@ -121,6 +125,12 @@ const _EmptyLocalAwsCognitoData: LocalAwsCognitoData = {
   },
 };
 
+interface CognitoSecret {
+  UserPoolId: string;
+  ClientId: string;
+  ClientSecret: string;
+}
+
 @Injectable()
 export class AwsCognitoService {
   public accessVerifier: CognitoJwtVerifierSingleUserPool<VerifierAccessToken>;
@@ -133,16 +143,46 @@ export class AwsCognitoService {
   // Only on local development server
   private localAwsCognitoData: LocalAwsCognitoData | null = null;
 
-  constructor() {
+  // Cognito secret
+  private readonly _cognitodata: CognitoSecret;
+  get cognitodata(): CognitoSecret {
+    return this._cognitodata;
+  }
+
+  static async loadCognitoSecret(): Promise<CognitoSecret> {
+    const secrets_client = new SecretsManagerClient({
+      useDualstackEndpoint: true,
+    });
+
+    const response = await secrets_client
+      .send(
+        new GetSecretValueCommand({
+          SecretId: COGNITO_SECRETS_NAME,
+          VersionStage: 'AWSCURRENT',
+        }),
+      )
+      .then((res) => res.SecretString)
+      .then((ss) => (ss ? (JSON.parse(ss) as CognitoSecret) : undefined));
+
+    if (response === undefined) {
+      throw new Error('Cannot get cognito secret');
+    }
+
+    return response;
+  }
+
+  constructor(cognitodata: CognitoSecret) {
+    this._cognitodata = cognitodata;
+
     this.accessVerifier = CognitoJwtVerifier.create({
-      userPoolId: process.env.COGNITO_USER_POOL_ID,
-      clientId: process.env.COGNITO_CLIENT_ID,
+      userPoolId: cognitodata.UserPoolId,
+      clientId: cognitodata.ClientId,
       tokenUse: 'access',
     });
 
     this.idVerifier = CognitoJwtVerifier.create({
-      userPoolId: process.env.COGNITO_USER_POOL_ID,
-      clientId: process.env.COGNITO_CLIENT_ID,
+      userPoolId: cognitodata.UserPoolId,
+      clientId: cognitodata.ClientId,
       tokenUse: 'id',
     });
 
@@ -243,74 +283,6 @@ export class AwsCognitoService {
     };
   }
 
-  async getTokensFromCode(code: string): Promise<Tokens | SerFailure> {
-    if (DEV && !FORCE_COGNITO) return this.getTokensFromCodeDev();
-
-    const authHeader = btoa(
-      `${process.env.COGNITO_CLIENT_ID}:${process.env.COGNITO_CLIENT_SECRET}`,
-    );
-
-    const url = new URL('/oauth2/token', process.env.COGNITO_BASE_URI);
-
-    const bodyObj: AuthTokenPayload = {
-      grant_type: 'authorization_code',
-      client_id: process.env.COGNITO_CLIENT_ID,
-      client_secret: process.env.COGNITO_CLIENT_SECRET,
-      redirect_uri: REDIRECT_URI,
-      code,
-    };
-
-    const body = Object.entries(bodyObj)
-      .map(([k, v]) => `${k}=${v}`)
-      .join('&');
-
-    const response = await fetch(url.toString(), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        Authorization: `Basic ${authHeader}`,
-      },
-      body,
-    });
-
-    return (await response.json()) as Tokens;
-  }
-
-  async getTokensFromRefreshToken(
-    refresh_token: string,
-  ): Promise<Tokens | SerFailure> {
-    if (DEV && !FORCE_COGNITO) return this.getTokensFromCodeDev();
-
-    const authHeader = btoa(
-      `${process.env.COGNITO_CLIENT_ID}:${process.env.COGNITO_CLIENT_SECRET}`,
-    );
-
-    const url = new URL('/oauth2/token', process.env.COGNITO_BASE_URI);
-
-    const bodyObj: RefreshTokenPayload = {
-      grant_type: 'refresh_token',
-      client_id: process.env.COGNITO_CLIENT_ID,
-      client_secret: process.env.COGNITO_CLIENT_SECRET,
-      redirect_uri: REDIRECT_URI,
-      refresh_token,
-    };
-
-    const body = Object.entries(bodyObj)
-      .map(([k, v]) => `${k}=${v}`)
-      .join('&');
-
-    const resp = await fetch(url.toString(), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        Authorization: `Basic ${authHeader}`,
-      },
-      body,
-    });
-
-    return (await resp.json()) as Tokens;
-  }
-
   async createUserFromEmailDev(
     email: string,
     temporaryPassword: string,
@@ -332,7 +304,7 @@ export class AwsCognitoService {
     if (DEV) this.logger.log(`Temporary password: ${temporaryPassword}`);
 
     const command = new AdminCreateUserCommand({
-      UserPoolId: process.env.COGNITO_USER_POOL_ID,
+      UserPoolId: this._cognitodata.UserPoolId,
       Username: email,
       TemporaryPassword: temporaryPassword,
       UserAttributes: [
@@ -364,8 +336,8 @@ export class AwsCognitoService {
   }
 
   private generateSecretHash(username: string): string {
-    const hmac = createHmac('sha256', process.env.COGNITO_CLIENT_SECRET);
-    hmac.update(`${username}${process.env.COGNITO_CLIENT_ID}`);
+    const hmac = createHmac('sha256', this._cognitodata.ClientSecret);
+    hmac.update(`${username}${this._cognitodata.ClientId}`);
 
     const digest = hmac.digest('base64');
 
@@ -412,8 +384,8 @@ export class AwsCognitoService {
 
     const command = new AdminInitiateAuthCommand({
       AuthFlow: AuthFlowType.ADMIN_USER_PASSWORD_AUTH,
-      ClientId: process.env.COGNITO_CLIENT_ID,
-      UserPoolId: process.env.COGNITO_USER_POOL_ID,
+      ClientId: this._cognitodata.ClientId,
+      UserPoolId: this._cognitodata.UserPoolId,
       AuthParameters: {
         USERNAME: email,
         PASSWORD: password,
@@ -483,8 +455,8 @@ export class AwsCognitoService {
     code: (typeof SetPasswordCodes)[number];
   }> {
     const command = new AdminRespondToAuthChallengeCommand({
-      ClientId: process.env.COGNITO_CLIENT_ID,
-      UserPoolId: process.env.COGNITO_USER_POOL_ID,
+      ClientId: this._cognitodata.ClientId,
+      UserPoolId: this._cognitodata.UserPoolId,
       ChallengeName: 'NEW_PASSWORD_REQUIRED',
       ChallengeResponses: {
         USERNAME: email,
@@ -570,7 +542,7 @@ export class AwsCognitoService {
     }
 
     const command = new AdminSetUserPasswordCommand({
-      UserPoolId: process.env.COGNITO_USER_POOL_ID,
+      UserPoolId: this._cognitodata.UserPoolId,
       Username: email,
       Password: password,
       Permanent: true,
@@ -595,7 +567,15 @@ export class AwsCognitoService {
 
 @Module({
   imports: [],
-  providers: [AwsCognitoService],
+  providers: [
+    {
+      provide: AwsCognitoService,
+      useFactory: async () => {
+        const data = await AwsCognitoService.loadCognitoSecret();
+        return new AwsCognitoService(data);
+      },
+    },
+  ],
   exports: [AwsCognitoService],
 })
 export class AwsCognitoServiceModule {}
