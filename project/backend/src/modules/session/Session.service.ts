@@ -378,6 +378,7 @@ export class SessionService {
 
       if (index == 0) {
         // remove the links first
+        console.log('should remove');
         const mmSessionStudents = session.students_r;
         Logger.warn('REMOVING');
         for (const mm of mmSessionStudents) {
@@ -393,6 +394,10 @@ export class SessionService {
         session.ends = date_before;
         await this.sessionRepository.save(session);
       }
+    } else if (index == 0) {
+      // Just remove as normal
+      await this.remove(id);
+      return null;
     } else {
       return gen_error('This session is not recurring!');
     }
