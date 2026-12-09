@@ -145,11 +145,14 @@
 
 <Header />
 <div
-    class="flex flex-col justify-start items-start self-stretch flex-1 md:px-4 sm:px-24 mt-16 mb-16"
+    class="
+        flex flex-col justify-start items-start
+        self-stretch flex-1
+        md:px-4 sm:px-24 mt-8 sm:mt-16 sm:mb-16
+    "
 >
-    <!-- <h1 class="text-5xl font-bold">Calendar</h1> -->
     <div
-        class="flex flex-col md:flex-row justify-start items-start self-stretch flex-1 border-y sm:border"
+        class="flex flex-col md:flex-row justify-start items-start self-stretch flex-1"
     >
         <div
             class="flex flex-col justify-start items-start flex-2 self-stretch p-5"
@@ -209,46 +212,58 @@
                 px-0 md:px-5 p-5 gap-y-2
             "
         >
-            {#each currentPage?.sessions as session}
-                <button
-                    class={`
-                            flex flex-col justify-start items-start
-                            self-stretch px-2 py-1 border-y md:border md:rounded-xl
+            <div
+                class="
+                    flex-1 self-stretch
+                    grid grid-rows-5 gap-y-4
+                "
+            >
+                {#each currentPage?.sessions as session}
+                    <button
+                        class={`
+                            first:mt-auto sm:first:mt-0
+                            flex flex-col justify-center items-start
+                            self-stretch px-2 py-1 sm:px-4 sm:py-2
+                            border-y md:border md:rounded-xl
                             select-none
                             ${get_tile_colors(session.completed, session.date, session.minutes)}
                         `}
-                    onclick={() =>
-                        (activeSessionId = {
-                            id: session.id,
-                            index: session.index,
-                        })}
-                >
-                    <div
-                        class="self-stretch flex flex-row justify-start items-center gap-x-4"
+                        onclick={() =>
+                            (activeSessionId = {
+                                id: session.id,
+                                index: session.index,
+                            })}
                     >
-                        <span class="text-lg md:text-2xl font-bold">
-                            {shortdate_string_from_date(session.date)}
+                        <div
+                            class="self-stretch flex flex-row justify-start items-center gap-x-4"
+                        >
+                            <span class="text-lg md:text-2xl font-bold">
+                                {shortdate_string_from_date(session.date)}
+                            </span>
+                            <span class="lg:text-lg ml-auto sm:ml-0">
+                                {date_minutes_to_duration_string(
+                                    session.date,
+                                    session.minutes,
+                                )}
+                            </span>
+                        </div>
+                        <span>
+                            {#await userInfoPromise}
+                                ...
+                            {:then userInfo}
+                                {userInfo.find_student_of_mine(session.students)
+                                    ?.name ?? "No student of mine"}
+                            {/await}
                         </span>
-                        <span class="lg:text-lg ml-auto sm:ml-0">
-                            {date_minutes_to_duration_string(
-                                session.date,
-                                session.minutes,
-                            )}
-                        </span>
-                    </div>
-                    <span>
-                        {#await userInfoPromise}
-                            ...
-                        {:then userInfo}
-                            {userInfo.find_student_of_mine(session.students)
-                                ?.name ?? "No student of mine"}
-                        {/await}
-                    </span>
-                </button>
-            {/each}
+                    </button>
+                {/each}
+                {#each Array.from( { length: Math.max(0, 5 - (currentPage?.sessions.length ?? 0)) } ) as _}
+                    <div class="w-full h-full"></div>
+                {/each}
+            </div>
 
             <div
-                class="flex flex-row justify-between self-stretch items-center mt-auto px-5 md:px-0 select-none"
+                class="flex flex-row justify-between self-stretch items-center mt-6 px-5 md:px-0 select-none"
             >
                 {#if currentPage}
                     <button
