@@ -11,10 +11,16 @@ export class Cache<V, KS extends Serde<any>> {
   private readonly key_serde: KS;
   private cache_data: Record<string, CacheRecord<V>>;
   private logger: Logger = new Logger('_Cache');
+  private dependents: Cache<any, KS>[];
 
   public constructor(key_serde: KS) {
     this.key_serde = key_serde;
     this.cache_data = {};
+    this.dependents = [];
+  }
+
+  public affected_by<C extends Cache<any, KS>>(dependency: C) {
+    dependency.dependents.push(this);
   }
 
   public static gen<V>(): <_KS extends Serde<any>>(
@@ -54,6 +60,10 @@ export class Cache<V, KS extends Serde<any>> {
     const serialized = this.serialize_key(k);
     if (serialized === null) return null;
 
+    for (const dep of this.dependents) {
+      dep.invalidate(k);
+    }
+
     this.cache_data[serialized] = {
       value: v,
       // Cache values expire after 3 minutes
@@ -64,6 +74,10 @@ export class Cache<V, KS extends Serde<any>> {
   public invalidate(k: SerdeT<KS>) {
     const serialized = this.serialize_key(k);
     if (serialized === null) return null;
+
+    for (const dep of this.dependents) {
+      dep.invalidate(k);
+    }
 
     delete this.cache_data[serialized];
   }
