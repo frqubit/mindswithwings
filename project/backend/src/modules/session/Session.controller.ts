@@ -239,7 +239,7 @@ export class SessionController {
         if (now > data.body.date.getTime()) {
           const session = await this.sessionService.create({
             ...data.body,
-            completed: SessionCompletion.COMPLETED,
+            completed: SessionCompletion.NONE,
             every: 0,
             ends: undefined,
           });

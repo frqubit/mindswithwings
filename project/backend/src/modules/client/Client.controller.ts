@@ -326,6 +326,9 @@ export class ClientController {
 
           if (!client_id) return null;
 
+          const cached = this.cache_Client.sub('Invoice').get(client_id);
+          if (cached) return cached;
+
           const client = await this.clientService.findOne(client_id);
           if (client == null) return null;
 
@@ -450,10 +453,14 @@ export class ClientController {
             return null;
           }
 
-          return {
+          const output = {
             charges,
             month_number: (last_invoice_month + 1) % 12,
           };
+
+          this.cache_Client.sub('Invoice').set(client_id, output);
+
+          return output;
         },
         (authTkn) => {
           return (
