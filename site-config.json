@@ -5,6 +5,7 @@
     "local": {
       "backend_domain": "localhost:3000",
       "website_domain": "localhost:5173",
+      "s3_basepath": "webdata/dev",
       "https": false,
       "loggers": {
         "http": true
@@ -13,6 +14,7 @@
     "e2e": {
       "backend_domain": "localhost:3000",
       "website_domain": "localhost:5173",
+      "s3_basepath": "webdata/e2e",
       "https": false,
       "loggers": {
         "http": true
@@ -21,6 +23,7 @@
     "prod": {
       "backend_domain": "api.mindswithwings.com",
       "website_domain": "mindswithwings.com",
+      "s3_basepath": "webdata/prod",
       "https": true,
       "loggers": {}
     }

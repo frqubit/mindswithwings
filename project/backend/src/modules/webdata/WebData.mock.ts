@@ -1,6 +1,6 @@
 import { DeFailure, Serde, SerdeT, SerFailure } from '@/src/utils/serde_utils';
 import { Error, gen_error } from '../Error';
-import { S3_BASE_PATH } from '@/src/config';
+import { SITE_ENV } from '@/src/config';
 
 export class MockWebDataService {
   private _storage: Record<string, string | Buffer> = {};
@@ -15,7 +15,7 @@ export class MockWebDataService {
     if (serialized instanceof SerFailure)
       return gen_error(`cannot serialize requested to file`);
 
-    this._storage[`${S3_BASE_PATH}/${key}`] = serialized;
+    this._storage[`${SITE_ENV.s3_basepath}/${key}`] = serialized;
 
     return null;
   }
@@ -25,7 +25,7 @@ export class MockWebDataService {
     key: string,
     value: Buffer,
   ): Promise<null | Error> {
-    this._storage[`${S3_BASE_PATH}/${key}`] = value;
+    this._storage[`${SITE_ENV.s3_basepath}/${key}`] = value;
 
     return null;
   }
@@ -35,7 +35,7 @@ export class MockWebDataService {
     serde: T,
     key: string,
   ): Promise<SerdeT<T> | Error> {
-    const val = this._storage[`${S3_BASE_PATH}/${key}`];
+    const val = this._storage[`${SITE_ENV.s3_basepath}/${key}`];
     if (!(typeof val == 'string')) return gen_error(`does not contain string`);
 
     try {
@@ -54,7 +54,7 @@ export class MockWebDataService {
 
   // eslint-disable-next-line @typescript-eslint/require-await
   public async readBufferFromFile(key: string): Promise<Buffer | Error> {
-    const val = this._storage[`${S3_BASE_PATH}/${key}`];
+    const val = this._storage[`${SITE_ENV.s3_basepath}/${key}`];
     if (typeof val == 'string') return gen_error(`does not contain string`);
 
     return val;

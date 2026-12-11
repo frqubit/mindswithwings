@@ -6,6 +6,7 @@ type LoggerName = 'http';
 interface SiteEnv {
   backend_domain: string;
   website_domain: string;
+  s3_basepath: string;
   https: boolean;
   loggers: Partial<Record<LoggerName, boolean>>;
 }

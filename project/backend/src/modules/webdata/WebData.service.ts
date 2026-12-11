@@ -5,7 +5,7 @@ import {
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
-import { S3_BASE_PATH, S3_BUCKET } from '@/src/config';
+import { SITE_ENV, SITE_CONFIG } from '@/src/config';
 import { Error, gen_error } from '../Error';
 
 @Injectable()
@@ -29,8 +29,8 @@ export class WebDataService {
       return gen_error(`cannot serialize requested to file`);
 
     const write_request = new PutObjectCommand({
-      Bucket: S3_BUCKET,
-      Key: `${S3_BASE_PATH}${key}`,
+      Bucket: SITE_CONFIG.s3_bucket,
+      Key: `${SITE_ENV.s3_basepath}${key}`,
       Body: serialized,
     });
 
@@ -45,8 +45,8 @@ export class WebDataService {
 
   async saveBufferToFile(key: string, value: Buffer): Promise<null | Error> {
     const write_request = new PutObjectCommand({
-      Bucket: S3_BUCKET,
-      Key: `${S3_BASE_PATH}${key}`,
+      Bucket: SITE_CONFIG.s3_bucket,
+      Key: `${SITE_ENV.s3_basepath}${key}`,
       Body: value,
     });
 
@@ -64,8 +64,8 @@ export class WebDataService {
     key: string,
   ): Promise<SerdeT<T> | Error> {
     const read_request = new GetObjectCommand({
-      Bucket: S3_BUCKET,
-      Key: `${S3_BASE_PATH}${key}`,
+      Bucket: SITE_CONFIG.s3_bucket,
+      Key: `${SITE_ENV.s3_basepath}${key}`,
     });
 
     try {
@@ -95,8 +95,8 @@ export class WebDataService {
 
   async readBufferFromFile(key: string): Promise<Buffer | Error> {
     const read_request = new GetObjectCommand({
-      Bucket: S3_BUCKET,
-      Key: `${S3_BASE_PATH}${key}`,
+      Bucket: SITE_CONFIG.s3_bucket,
+      Key: `${SITE_ENV.s3_basepath}${key}`,
     });
 
     try {
