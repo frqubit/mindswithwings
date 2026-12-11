@@ -316,7 +316,16 @@ export class AuthService {
     if (client.user_account)
       return gen_error('This client already has a code or account');
 
-    const signup_code = this.generateSignupCode();
+    let signup_code = this.generateSignupCode();
+
+    // Ensure signup code is not currently used by someone else
+    while (
+      (await this.clientRepository.findOneBy({
+        user_account: `code-${signup_code}`,
+      })) !== null
+    ) {
+      signup_code = this.generateSignupCode();
+    }
 
     client.user_account = `code-${signup_code}`;
     await this.clientRepository.save(client);
