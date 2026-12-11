@@ -5,7 +5,7 @@ import { SessionServiceModule } from '../session/Session.service';
 import { AuthModule } from '../auth/Auth.module';
 import { AuthMiddleware } from '../auth/Auth.guard';
 import { ClientServiceModule } from './Client.service';
-import { E2E } from '@/src/config';
+import { SITE_ENV_NAME } from '@/src/config';
 import { CacheServiceModule } from '../cache/Cache.service';
 
 @Module({
@@ -20,7 +20,7 @@ import { CacheServiceModule } from '../cache/Cache.service';
 })
 export class ClientModule {
   configure(consumer: MiddlewareConsumer) {
-    if (!E2E) {
+    if (SITE_ENV_NAME !== 'e2e') {
       consumer.apply(AuthMiddleware).forRoutes(ClientController);
     }
   }
