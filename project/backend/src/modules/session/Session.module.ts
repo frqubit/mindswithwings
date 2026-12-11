@@ -3,7 +3,7 @@ import { SessionServiceModule } from './Session.service';
 import { SessionController } from './Session.controller';
 import { AuthModule } from '../auth/Auth.module';
 import { AuthMiddleware } from '../auth/Auth.guard';
-import { E2E } from '@/src/config';
+import { SITE_ENV_NAME } from '@/src/config';
 import { ClientServiceModule } from '../client/Client.service';
 import { StudentServiceModule } from '../student/Student.service';
 
@@ -18,7 +18,7 @@ import { StudentServiceModule } from '../student/Student.service';
 })
 export class SessionModule {
   configure(consumer: MiddlewareConsumer) {
-    if (!E2E) {
+    if (SITE_ENV_NAME !== 'e2e') {
       consumer.apply(AuthMiddleware).forRoutes(SessionController);
     }
   }

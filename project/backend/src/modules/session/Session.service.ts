@@ -25,7 +25,7 @@ import {
 } from '@/src/utils/session_utils';
 import dayjs from 'dayjs';
 import { MmSessionStudent } from '@/src/entities/MmSessionStudent';
-import { ClientService, ClientServiceModule } from '../client/Client.service';
+import { ClientServiceModule } from '../client/Client.service';
 import {
   WebDataService,
   WebDataServiceModule,
@@ -35,7 +35,6 @@ import {
   LatestVersion as LatestSessionNoteVersion,
   LatestFormat as LatestSessionNoteFormat,
 } from '@/src/webdata/session_note';
-import { SerdeT } from '@/src/utils/serde_utils';
 import { C_ASCENDING, C_DESCENDING } from '@/src/utils/constants';
 import {
   CacheService,

@@ -24,7 +24,6 @@ import { SessionCompletion } from '@/src/entities/Session';
 import { AuthService } from '../auth/Auth.service';
 import { ClientService } from '../client/Client.service';
 import {
-  AuthProblem,
   execute_if_administrator,
   execute_if_authorized,
   execute_if_clientid_in_authtkn,
