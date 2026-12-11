@@ -1,5 +1,5 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
-import { DEV } from './config';
+import { SITE_ENV } from './config';
 import { Injectable, Logger, NestMiddleware } from '@nestjs/common';
 import { Request, Response, NextFunction } from 'express';
 import { ROOT_MODULE_IMPORTS } from './utils/app_utils';
@@ -9,7 +9,7 @@ import { ROOT_MODULE_IMPORTS } from './utils/app_utils';
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    if (DEV) {
+    if (SITE_ENV.loggers.http) {
       consumer.apply(LoggerMiddleware).forRoutes('*');
     }
   }

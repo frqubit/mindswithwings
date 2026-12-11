@@ -21,7 +21,7 @@ import {
 } from './AwsCognito.service';
 import crypto from 'node:crypto';
 import { SendEmailCommand, SESv2Client } from '@aws-sdk/client-sesv2';
-import { EMAIL_DOMAIN, WEBSITE_URI } from '@/src/config';
+import { SITE_CONFIG, WEBSITE_URI } from '@/src/config';
 import {
   EC_INTERNAL_ERROR,
   EC_INVALID_EMAIL,
@@ -338,7 +338,7 @@ export class AuthService {
 
   async sendTemporaryPasswordEmail(userEmail: string, tempPassword: string) {
     const command = new SendEmailCommand({
-      FromEmailAddress: `noreply@${EMAIL_DOMAIN}`,
+      FromEmailAddress: `noreply@${SITE_CONFIG.email_domain}`,
       Destination: {
         ToAddresses: [userEmail],
       },
@@ -452,7 +452,7 @@ export class AuthService {
     const reset_link = `${WEBSITE_URI}/forgot_password/complete?code=${code}`;
 
     const command = new SendEmailCommand({
-      FromEmailAddress: `noreply@${EMAIL_DOMAIN}`,
+      FromEmailAddress: `noreply@${SITE_CONFIG.email_domain}`,
       Destination: {
         ToAddresses: [email],
       },

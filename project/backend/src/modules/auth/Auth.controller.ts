@@ -1,21 +1,22 @@
 import {
   Controller,
   Get,
-  HttpException,
-  HttpStatus,
   Logger,
   Query,
   type RawBodyRequest,
   Req,
   Res,
-  UnauthorizedException,
 } from '@nestjs/common';
 import { AuthService } from './Auth.service';
 import { AwsCognitoService, type Tokens } from './AwsCognito.service';
 import type { Request, Response } from 'express';
-import { DEV, E2E, WEBSITE_URI } from '@/src/config';
+import {
+  COOKIE_DOMAIN,
+  SITE_ENV,
+  SITE_ENV_NAME,
+  WEBSITE_URI,
+} from '@/src/config';
 import { FORCE_COGNITO } from '@/src/config-serveronly';
-import dayjs from 'dayjs';
 import Handlers from './Auth.handlers';
 import { Decorate } from '@/src/utils/controller_utils';
 import {
@@ -46,7 +47,7 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
-    if (!E2E) {
+    if (SITE_ENV_NAME !== 'e2e') {
       this.logger.error('Only administrators allowed');
       response.status(404).send('Not available outside of E2E');
       return;
@@ -75,9 +76,8 @@ export class AuthController {
   ) {
     const oldauthtoken = await this.authService.getAuthToken(request);
     if (
-      !DEV &&
-      (oldauthtoken instanceof AuthProblem ||
-        !(oldauthtoken.groups.administrator || oldauthtoken.groups.masquerader))
+      oldauthtoken instanceof AuthProblem ||
+      !(oldauthtoken.groups.administrator || oldauthtoken.groups.masquerader)
     ) {
       // Only administrators allowed
       this.logger.error('Only administrators allowed');
@@ -93,7 +93,7 @@ export class AuthController {
         response.cookie('TAUTH', serialized, {
           expires: authtoken.expires,
           path: '/',
-          domain: DEV ? undefined : '.mindswithwings.com',
+          domain: COOKIE_DOMAIN,
         });
       }
     }
@@ -108,7 +108,7 @@ export class AuthController {
   removeAuthTokens(@Res({ passthrough: true }) response: Response) {
     const cookieSettings = {
       path: '/',
-      domain: DEV ? undefined : '.mindswithwings.com',
+      domain: COOKIE_DOMAIN,
     };
 
     response.clearCookie('TAUTHA', cookieSettings);
@@ -185,7 +185,7 @@ export class AuthController {
       req,
       res,
       async (data) => {
-        if (DEV && !FORCE_COGNITO) {
+        if (!SITE_ENV.https && !FORCE_COGNITO) {
           const result = await this.authService.createUserForClientDev(
             data.body.signup_code,
             data.body.email,

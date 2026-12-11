@@ -1,26 +1,52 @@
-export const DEV = process.env.NODE_ENV != 'production';
-export const E2E = process.env.NODE_ENV == 'e2e';
+import site_config_json from './site-config.json';
+import { enforce } from './utils/type_utils';
 
-export const BACKEND_DOMAIN = DEV
-  ? 'http://localhost:3000'
-  : 'https://api.mindswithwings.com';
+type LoggerName = 'http';
 
-export const REDIRECT_URI = BACKEND_DOMAIN + '/auth';
-export const COGNITO_BASE_URI = DEV
-  ? 'https://us-east-1rt1sb3rfe.auth.us-east-1.amazoncognito.com'
-  : 'https://us-east-17bvoomwr4.auth.us-east-1.amazoncognito.com';
+interface SiteEnv {
+  backend_domain: string;
+  website_domain: string;
+  https: boolean;
+  loggers: Partial<Record<LoggerName, boolean>>;
+}
 
-export const WEBSITE_URI = DEV
-  ? 'http://localhost:5173'
-  : 'https://mindswithwings.com';
+interface SiteConfigJson {
+  s3_bucket: string;
+  email_domain: string;
+  environments: {
+    local: SiteEnv;
+    e2e: SiteEnv;
+    prod: SiteEnv;
+  };
+}
 
-export const S3_BASE_PATH = DEV ? 'webdata/dev' : 'webdata/prod';
-export const S3_BUCKET = 'lessonresources-6a27ce93';
+function get_active_env_name(): keyof SiteConfigJson['environments'] {
+  if (process.env.NODE_ENV == 'prod') return 'prod';
+  if (process.env.NODE_ENV == 'e2e') return 'e2e';
 
-export const MORE_ENV_FILE = DEV ? '.env.local' : '.env';
+  return 'local';
+}
 
-export const COGNITO_CLIENT_ID = DEV
-  ? 'ug218asd0vm7sjjjt65hh6dlj'
-  : '2cq5ns7arvn12i9ll973hdj0f9';
+export const SITE_CONFIG = enforce<SiteConfigJson>(site_config_json);
+export const SITE_ENV_NAME = get_active_env_name();
 
-export const EMAIL_DOMAIN = 'mindswithwings.com';
+function get_active_env(): SiteEnv {
+  return SITE_CONFIG.environments[get_active_env_name()];
+}
+
+export const SITE_ENV = get_active_env();
+
+export const WEBSITE_URI = `${SITE_ENV.https ? 'https' : 'http'}://${SITE_ENV.website_domain}`;
+export const BACKEND_URI = `${SITE_ENV.https ? 'https' : 'http'}://${SITE_ENV.backend_domain}`;
+
+function get_cookie_domain(): string | undefined {
+  const as_url = new URL(BACKEND_URI);
+
+  if (as_url.hostname === 'localhost') {
+    return undefined;
+  } else {
+    return as_url.hostname;
+  }
+}
+
+export const COOKIE_DOMAIN = get_cookie_domain();

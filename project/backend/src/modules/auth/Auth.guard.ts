@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { NextFunction, Request, Response } from 'express';
 import { AuthService } from './Auth.service';
-import { E2E } from '@/src/config';
+import { SITE_ENV_NAME } from '@/src/config';
 import { AuthProblem } from '@/src/utils/auth_utils';
 
 @Injectable()
@@ -15,7 +15,7 @@ export class AuthGuard implements CanActivate {
   constructor(private readonly authService: AuthService) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    if (E2E) return true;
+    if (SITE_ENV_NAME === 'e2e') return true;
 
     const httpContext = context.switchToHttp();
     const request: Request = httpContext.getRequest();
@@ -43,7 +43,7 @@ export class AuthMiddleware implements NestMiddleware {
   async use(req: Request, res: Response, next: NextFunction) {
     let auth_successful = false;
 
-    if (E2E) {
+    if (SITE_ENV_NAME === 'e2e') {
       next();
       return; // shouldn't be needed? whatever idk
     }

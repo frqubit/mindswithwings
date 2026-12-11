@@ -1,4 +1,4 @@
-import { DEV, REDIRECT_URI } from '@/src/config';
+import { SITE_ENV } from '@/src/config';
 import { COGNITO_SECRETS_NAME, FORCE_COGNITO } from '@/src/config-serveronly';
 import { AuthProblem } from '@/src/utils/auth_utils';
 import {
@@ -19,13 +19,9 @@ import {
   CognitoIdentityProviderClient,
   NotAuthorizedException,
   TooManyRequestsException,
-  PasswordResetRequiredException,
   AdminRespondToAuthChallengeCommand,
-  UserNotFoundException,
-  ConfirmForgotPasswordCommand,
   AdminSetUserPasswordCommand,
   UsernameExistsException,
-  ExpiredCodeException,
   InvalidPasswordException,
   PasswordHistoryPolicyViolationException,
 } from '@aws-sdk/client-cognito-identity-provider';
@@ -42,8 +38,6 @@ import {
   SetPasswordCodes,
   SignInCodes,
 } from './Auth.handlers';
-import { mapRecord } from '@/src/utils/type_utils';
-import { SESv2Client } from '@aws-sdk/client-sesv2';
 import {
   EC_ACCOUNT_EXISTS,
   EC_EXPIRED_SESSION,
@@ -173,7 +167,7 @@ export class AwsCognitoService {
       throw new Error('Cannot get cognito secret');
     }
 
-    return DEV ? response.Development : response.Production;
+    return SITE_ENV.https ? response.Production : response.Development;
   }
 
   constructor(cognitodata: CognitoSecret) {
@@ -195,7 +189,7 @@ export class AwsCognitoService {
       useDualstackEndpoint: true,
     });
 
-    if (DEV) {
+    if (!SITE_ENV.https) {
       if (existsSync('awscognito.data')) {
         const data = readFileSync('awscognito.data', 'utf-8');
         const deres = LocalAwsCognitoData.deserialize(data);
@@ -211,7 +205,7 @@ export class AwsCognitoService {
   }
 
   private async saveLocalAwsCognitoData() {
-    if (!DEV)
+    if (SITE_ENV.https)
       throw new Error('Attempted to save local aws cognito data in prod');
 
     if (this.localAwsCognitoData === null) return;
@@ -228,7 +222,7 @@ export class AwsCognitoService {
   }
 
   async verifyUserIdentity(id: string): Promise<IdentityTokenPayload> {
-    if (DEV && !FORCE_COGNITO) {
+    if (!SITE_ENV.https && !FORCE_COGNITO) {
       // Deserialize directly
       const deserialized = IdentityTokenPayloadSerde.deserialize(id);
       if (deserialized instanceof DeFailure)
@@ -306,7 +300,8 @@ export class AwsCognitoService {
   }
 
   async createUserFromEmail(email: string, temporaryPassword: string) {
-    if (DEV) this.logger.log(`Temporary password: ${temporaryPassword}`);
+    if (!SITE_ENV.https)
+      this.logger.log(`Temporary password: ${temporaryPassword}`);
 
     const command = new AdminCreateUserCommand({
       UserPoolId: this._cognitodata.UserPoolId,
@@ -385,7 +380,8 @@ export class AwsCognitoService {
     email: string,
     password: string,
   ): Promise<{ tokens: Tokens | null; code: (typeof SignInCodes)[number] }> {
-    if (DEV && !FORCE_COGNITO) return this.signInWithEmailDev(email, password);
+    if (!SITE_ENV.https && !FORCE_COGNITO)
+      return this.signInWithEmailDev(email, password);
 
     const command = new AdminInitiateAuthCommand({
       AuthFlow: AuthFlowType.ADMIN_USER_PASSWORD_AUTH,
@@ -542,7 +538,7 @@ export class AwsCognitoService {
     email: string,
     password: string,
   ): Promise<(typeof ForgotPasswordStep2Codes)[number]> {
-    if (DEV && !FORCE_COGNITO) {
+    if (!SITE_ENV.https && !FORCE_COGNITO) {
       return this.force_setPasswordDev(email, password);
     }
 

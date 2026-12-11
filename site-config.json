@@ -1,0 +1,28 @@
+{
+  "s3_bucket": "lessonresources-6a27ce93",
+  "email_domain": "mindswithwings.com",
+  "environments": {
+    "local": {
+      "backend_domain": "localhost:3000",
+      "website_domain": "localhost:5173",
+      "https": false,
+      "loggers": {
+        "http": true
+      }
+    },
+    "e2e": {
+      "backend_domain": "localhost:3000",
+      "website_domain": "localhost:5173",
+      "https": false,
+      "loggers": {
+        "http": true
+      }
+    },
+    "prod": {
+      "backend_domain": "api.mindswithwings.com",
+      "website_domain": "mindswithwings.com",
+      "https": true,
+      "loggers": {}
+    }
+  }
+}
