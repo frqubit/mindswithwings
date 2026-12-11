@@ -1,10 +1,5 @@
 import type fetch_fn from 'node-fetch';
-import {
-  BACKEND_DOMAIN,
-  COGNITO_BASE_URI,
-  COGNITO_CLIENT_ID,
-  WEBSITE_URI,
-} from '../config';
+import { WEBSITE_URI } from '../config';
 import { HandlerInfo, HandlerRecordToFetcherFns } from './handler_utils';
 
 interface FetcherConfig {

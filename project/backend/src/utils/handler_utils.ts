@@ -3,7 +3,7 @@ import { DeFailure, Serde, SerdeT, SerFailure } from './serde_utils';
 import { OptionalIfUndefined } from './type_utils';
 import { Fetcher } from './fetcher_utils';
 import { type Request, type Response } from 'express';
-import { BACKEND_DOMAIN, DEV } from '../config';
+import { COOKIE_DOMAIN, SITE_ENV } from '../config';
 import { AuthProblem, AuthProblemCode } from './auth_utils';
 
 type CallVariant<I extends Serde<any> | undefined> =
@@ -156,7 +156,7 @@ export class HandlerInfo<
         out.cookie(cookieData.name, cookieData.value, {
           expires: cookieData.expires,
           path: '/',
-          domain: DEV ? undefined : '.mindswithwings.com',
+          domain: COOKIE_DOMAIN,
         });
       }
 
@@ -191,7 +191,7 @@ export class HandlerInfo<
         out.cookie(cookieData.name, cookieData.value, {
           expires: cookieData.expires,
           path: '/',
-          domain: DEV ? undefined : '.mindswithwings.com',
+          domain: COOKIE_DOMAIN,
         });
       }
 
@@ -225,7 +225,7 @@ export class HandlerInfo<
               307,
               new URL(
                 `/auth/refresh?state=${f.loading_url_state}`,
-                BACKEND_DOMAIN,
+                SITE_ENV.backend_domain,
               ).toString(),
             );
           } else if (body == 'signin') {
@@ -270,7 +270,7 @@ export class HandlerInfo<
               307,
               new URL(
                 `/auth/refresh?state=${f.loading_url_state}`,
-                BACKEND_DOMAIN,
+                SITE_ENV.backend_domain,
               ).toString(),
             );
           } else if (body == 'signin') {

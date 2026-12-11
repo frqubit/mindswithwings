@@ -5,7 +5,6 @@ import { DepositModule } from '../modules/deposit/Deposit.module';
 import { SessionModule } from '../modules/session/Session.module';
 import { StudentModule } from '../modules/student/Student.module';
 import { WebDataModule } from '../modules/webdata/WebData.module';
-import { MORE_ENV_FILE } from '../config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Deposit } from '../entities/Deposit';
 import { Session } from '../entities/Session';
@@ -27,7 +26,7 @@ const APP_MODULES = [
 ];
 
 const ENV_MODULE = ConfigModule.forRoot({
-  envFilePath: ['.env', '.env.cognito', MORE_ENV_FILE],
+  envFilePath: ['.env.cognito'],
 });
 
 export function db_module(database: string) {
