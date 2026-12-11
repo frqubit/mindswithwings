@@ -1,13 +1,50 @@
+import site_config_json from "./site-config.json";
 import { dev } from "$app/env";
+import { enforce } from "./backend/utils/type_utils";
 
-// place files you want to import through the `#lib` alias in this folder.
-export const WEBSITE_URI = dev
-  ? "http://localhost:5173"
-  : "https://mindswithwings.com";
+type LoggerName = "http";
 
-export const BACKEND_DOMAIN = dev
-  ? "http://localhost:3000"
-  : "https://api.mindswithwings.com";
+interface SiteEnv {
+  backend_domain: string;
+  website_domain: string;
+  https: boolean;
+  loggers: Partial<Record<LoggerName, boolean>>;
+}
+
+interface SiteConfigJson {
+  environments: {
+    local: SiteEnv;
+    e2e: SiteEnv;
+    prod: SiteEnv;
+  };
+}
+
+//////////////////////////////
+// ENV file loading
+//////////////////////////////
+function get_active_env_name(): keyof SiteConfigJson["environments"] {
+  if (!dev) return "prod";
+  // if (process.env.NODE_ENV == "e2e") return "e2e";
+
+  return "local";
+}
+
+export const SITE_CONFIG = enforce<SiteConfigJson>(site_config_json);
+export const SITE_ENV_NAME = get_active_env_name();
+
+function get_active_env(): SiteEnv {
+  return SITE_CONFIG.environments[get_active_env_name()];
+}
+
+export const SITE_ENV = get_active_env();
+
+//////////////////////////////
+// End ENV file loading
+//////////////////////////////
+
+export const WEBSITE_URI = `${SITE_ENV.https ? "https" : "http"}://${SITE_ENV.website_domain}`;
+export const BACKEND_DOMAIN = `${SITE_ENV.https ? "https" : "http"}://${SITE_ENV.backend_domain}`;
+
 export const COGNITO_BASE_URI = dev
   ? "https://us-east-1rt1sb3rfe.auth.us-east-1.amazoncognito.com"
   : "https://us-east-17bvoomwr4.auth.us-east-1.amazoncognito.com";
@@ -63,7 +100,20 @@ export function toLocalISOString(date: Date) {
   const pad = (n: number) => n.toString().padStart(2, "0");
   const offset = getDateStringOffset();
 
-  return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()) + "T" + pad(date.getHours()) + ":" + pad(date.getMinutes()) + ":" + pad(date.getSeconds()) + offset;
+  return (
+    date.getFullYear() +
+    "-" +
+    pad(date.getMonth() + 1) +
+    "-" +
+    pad(date.getDate()) +
+    "T" +
+    pad(date.getHours()) +
+    ":" +
+    pad(date.getMinutes()) +
+    ":" +
+    pad(date.getSeconds()) +
+    offset
+  );
 }
 
 export const MS_PER_MINUTE = 1000 * 60;
