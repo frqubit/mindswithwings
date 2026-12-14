@@ -25,7 +25,15 @@
       "website_domain": "mindswithwings.com",
       "s3_basepath": "webdata/prod",
       "https": true,
-      "loggers": {}
+      "loggers": {},
+      "ssh": {
+        "backend": {
+          "username": "ec2-user"
+        },
+        "website": {
+          "username": "ec2-user"
+        }
+      }
     }
   }
 }

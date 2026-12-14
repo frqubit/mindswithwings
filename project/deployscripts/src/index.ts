@@ -1,5 +1,10 @@
-function add(a: number, b: number): number {
-  return a + b;
+import { exec } from 'child_process';
+import { ReloadDb } from './repository/reload_db';
+
+async function execute_repository() {
+  const reload_db = new ReloadDb();
+
+  await reload_db.doit_all();
 }
 
-const a = 'Quotes!';
+execute_repository();
