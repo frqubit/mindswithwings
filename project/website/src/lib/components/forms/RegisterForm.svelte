@@ -7,8 +7,14 @@
     } from "#lib/fetchers.ts";
     import EnsureSingleClickBtn from "../input/EnsureSingleClickBtn.svelte";
     import { goto } from "$app/navigation";
+    import { EMAIL_RE } from "#lib/backend/utils/regexes.ts";
 
-    let signup_code = $state("");
+    interface RegisterFormProps {
+        code: string;
+    }
+
+    let { code }: RegisterFormProps = $props();
+
     let email = $state("");
     let error_result = $state("");
 
@@ -17,7 +23,7 @@
         const result = await fetcher.RegisterWithSignupCode({
             body: {
                 email,
-                signup_code,
+                signup_code: code,
             },
         });
 
@@ -33,23 +39,6 @@
 </script>
 
 <div class="flex flex-col justify-start items-center self-stretch">
-    <div class="flex flex-col justify-start items-start self-stretch">
-        <span class="block ml-3">Signup Code</span>
-        <input
-            bind:value={signup_code}
-            type="text"
-            class="border border-gray-400 rounded-lg self-stretch text-xl px-4 py-2"
-            oninput={(e) => {
-                const input = e.target as HTMLInputElement;
-
-                const sanitized = input.value.replace(/[^0-9]/g, "");
-
-                input.value = sanitized;
-                signup_code = sanitized;
-            }}
-        />
-    </div>
-
     <div class="flex flex-col justify-start items-start self-stretch mt-2">
         <span class="block ml-3">Email</span>
         <input
@@ -59,18 +48,23 @@
         />
     </div>
 
-    <span class="self-start mt-2 ml-4 text-red-700 text-sm">
-        {error_result}
+    <span
+        class={`self-start mt-2 ml-4 ${error_result ? "text-red-700" : "text-blue-700"} text-sm`}
+    >
+        {error_result
+            ? error_result
+            : "A temporary password will be sent to your email"}
     </span>
 
     <EnsureSingleClickBtn
         onclick={attempt_signin}
+        disabled={!EMAIL_RE.test(email)}
         class="
             mt-4 self-stretch py-3
-            bg-indigo-400 text-white hover:bg-indigo-500 active:bg-indigo-400
+            bg-indigo-400 text-white hover:bg-indigo-500 active:bg-indigo-400 disabled:bg-gray-400
             font-bold text-lg rounded-2xl
         "
-        text="Register"
+        text={EMAIL_RE.test(email) ? "Register" : "Type a valid email"}
         locked_text="..."
     />
 </div>
