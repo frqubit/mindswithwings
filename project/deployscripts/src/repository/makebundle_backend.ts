@@ -16,8 +16,18 @@ export class MakeBundle_Backend extends RepoAction {
     );
 
     this.add_step(
+      new LocalCommand('pnpx @pnpm/make-dedicated-lockfile', {
+        cwd: '/project/backend',
+      }),
+    );
+
+    this.add_step(
       new CreateTarball([
         { source: '/project/backend/package.json', tarpath: 'package.json' },
+        {
+          source: '/project/backend/pnpm-lock.yaml',
+          tarpath: 'pnpm-lock.yaml',
+        },
         { source: '/project/backend/dist', tarpath: 'dist' },
       ]),
     );
