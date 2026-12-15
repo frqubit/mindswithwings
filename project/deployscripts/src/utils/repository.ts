@@ -1,8 +1,11 @@
 import { RepoWorkflow } from '../repoworkflow';
 
-export abstract class RepoAction {
-  private _steps: RepoAction[];
+export type OutputOf<T> = () => T;
+
+export abstract class RepoAction<Out = void> {
+  private _steps: RepoAction<any>[];
   private _display: string;
+  private _output: { value: Out } | { none: true } = { none: true };
 
   constructor(display: string) {
     this._steps = [];
@@ -15,11 +18,25 @@ export abstract class RepoAction {
     return this;
   }
 
-  add_step(action: RepoAction) {
-    this._steps.push(action);
+  output_of(): OutputOf<Out> {
+    return () => this.get_output();
   }
 
-  abstract doit(workflow: RepoWorkflow): void | Promise<void>;
+  get_output(): Out {
+    if ('value' in this._output) {
+      return this._output.value;
+    }
+
+    throw new Error('action not run yet but tried to get output');
+  }
+
+  add_step<T extends RepoAction<any>>(action: T): T {
+    this._steps.push(action);
+
+    return action;
+  }
+
+  abstract doit(workflow: RepoWorkflow): Out | Promise<Out>;
 
   async doit_all(workflow: RepoWorkflow) {
     console.log(`${this._display}:`);
@@ -28,7 +45,9 @@ export abstract class RepoAction {
       await step.doit_all(workflow);
     }
 
-    await this.doit(workflow);
+    const output = await this.doit(workflow);
+
+    this._output = { value: output };
   }
 }
 

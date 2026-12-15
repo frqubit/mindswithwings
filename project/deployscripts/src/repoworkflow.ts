@@ -8,7 +8,7 @@ type ServiceClass<T extends RepoService = RepoService> = (abstract new (
 };
 
 export class RepoWorkflow {
-  private _steps: RepoAction[];
+  private _steps: RepoAction<any>[];
   private _display: string;
   private _services = new Map<ServiceClass, RepoService>();
   private static _currentServiceId: number = 0;
@@ -32,8 +32,12 @@ export class RepoWorkflow {
   }
 
   async doit(): Promise<void> {
-    for (const step of this._steps) {
-      await step.doit_all(this);
+    try {
+      for (const step of this._steps) {
+        await step.doit_all(this);
+      }
+    } catch (e) {
+      console.error(e);
     }
 
     for (const service of this._services.values()) {

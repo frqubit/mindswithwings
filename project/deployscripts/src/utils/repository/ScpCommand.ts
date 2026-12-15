@@ -1,4 +1,4 @@
-import { RepoAction } from '../repository';
+import { OutputOf, RepoAction } from '../repository';
 import { NodeSSH } from 'node-ssh';
 import { SITE_ENV } from '../config';
 import { ProjectStructure } from '../project';
@@ -8,10 +8,14 @@ type DomainChoice = 'backend' | 'website';
 export class ScpPutCommand extends RepoAction {
   private _dest: DomainChoice;
   // Starts with a slash, eg. /pnpm-workspace.yaml
-  private _localSubpath: string;
+  private _localSubpath: string | OutputOf<string>;
   private _remotePath: string;
 
-  constructor(dest: DomainChoice, localSubpath: string, remotePath: string) {
+  constructor(
+    dest: DomainChoice,
+    localSubpath: string | OutputOf<string>,
+    remotePath: string,
+  ) {
     super('scp command - put');
 
     this._dest = dest;
@@ -28,22 +32,29 @@ export class ScpPutCommand extends RepoAction {
       throw new Error('PKEY env variable not set, make sure to set it');
     }
 
+    const username =
+      this._dest === 'backend'
+        ? SITE_ENV.ssh.backend.username
+        : SITE_ENV.ssh.website.username;
+
     const ssh = await new NodeSSH().connect({
       host:
         this._dest === 'backend'
           ? SITE_ENV.backend_domain
           : SITE_ENV.website_domain,
-      username:
-        this._dest === 'backend'
-          ? SITE_ENV.ssh.backend.username
-          : SITE_ENV.ssh.website.username,
+      username,
       privateKeyPath: process.env.PKEY,
     });
 
+    const localSubpath =
+      typeof this._localSubpath === 'function'
+        ? this._localSubpath()
+        : this._localSubpath;
+
     const proj_rootpath = await ProjectStructure.get_repository_rootpath();
     await ssh.putFile(
-      `${proj_rootpath}${this._localSubpath}`,
-      this._remotePath,
+      `${proj_rootpath}${localSubpath}`,
+      this._remotePath.replace('~', `/home/${username}`),
     );
 
     ssh.dispose();

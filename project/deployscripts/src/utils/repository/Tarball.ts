@@ -1,6 +1,6 @@
 import { RepoWorkflow } from '@/src/repoworkflow';
 import { RepoAction } from '../repository';
-import { TempFileService } from './service/TempFileService';
+import { TempFileService, TempPath } from './service/TempFileService';
 import * as tar from 'tar-stream';
 import * as fs from 'node:fs';
 import { createGzip, gzip } from 'node:zlib';
@@ -57,7 +57,7 @@ async function add_file_to_pack(
   });
 }
 
-export class CreateTarball extends RepoAction {
+export class CreateTarball extends RepoAction<TempPath> {
   private _inputFiles: InputFileEntry[];
 
   constructor(inputFilesFolders: InputFileEntry[]) {
@@ -66,14 +66,14 @@ export class CreateTarball extends RepoAction {
     this._inputFiles = inputFilesFolders;
   }
 
-  async doit(workflow: RepoWorkflow): Promise<void> {
+  async doit(workflow: RepoWorkflow): Promise<TempPath> {
     const tempPath = workflow
       .service(TempFileService)
       .gen_legalTempFilepath('*.tar');
 
     const pack = tar.pack();
 
-    const destination = fs.createWriteStream(tempPath.value);
+    const destination = fs.createWriteStream(tempPath.fullpath);
     const pipelinePromise = pipeline(pack, createGzip(), destination);
 
     for (const { source, tarpath } of this._inputFiles) {
@@ -82,5 +82,7 @@ export class CreateTarball extends RepoAction {
 
     pack.finalize();
     await pipelinePromise;
+
+    return tempPath;
   }
 }

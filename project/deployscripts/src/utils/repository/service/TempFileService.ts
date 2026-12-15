@@ -1,4 +1,4 @@
-import { RepoService } from '../../repository';
+import { OutputOf, RepoAction, RepoService } from '../../repository';
 import { ProjectStructure } from '../../project';
 import { mkdir, rm } from 'fs/promises';
 import { RepoWorkflow } from '@/src/repoworkflow';
@@ -11,6 +11,10 @@ export class TempPath {
   }
 
   public get value() {
+    return this._value;
+  }
+
+  public get fullpath() {
     return this._value;
   }
 }
@@ -56,4 +60,25 @@ export async function setup_TempFileService(): Promise<TempFileService> {
   await mkdir(tempRoot);
 
   return new TempFileService(tempRoot);
+}
+
+export class TempPathToProjectPath extends RepoAction<string> {
+  private _tempPathInput: OutputOf<TempPath>;
+
+  constructor(input: OutputOf<TempPath>) {
+    super('convert temp path to project path');
+
+    this._tempPathInput = input;
+  }
+
+  async doit(workflow: RepoWorkflow): Promise<string> {
+    const temp_path = this._tempPathInput();
+    const project_root = await ProjectStructure.get_repository_rootpath();
+
+    if (temp_path.fullpath.startsWith(project_root)) {
+      return temp_path.fullpath.slice(project_root.length);
+    }
+
+    throw new Error('Temp path is not in project root?');
+  }
 }
