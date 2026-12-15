@@ -9,6 +9,10 @@ export class TempPath {
   constructor(value: string) {
     this._value = value;
   }
+
+  public get value() {
+    return this._value;
+  }
 }
 
 const LEGAL_TEMPFILEPATH_REGEX = /^[a-z0-9]*\*[a-z0-9]*\.[a-z0-9.]+$/;

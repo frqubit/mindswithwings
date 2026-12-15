@@ -29,7 +29,10 @@ export class LocalCommand extends RepoAction {
 
     await exec_async(this._command, {
       cwd,
-      env: this._settings?.env,
+      env: {
+        ...process.env,
+        ...this._settings?.env,
+      },
     });
   }
 }

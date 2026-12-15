@@ -1,3 +1,4 @@
+import { MakeBundle_Backend } from './repository/makebundle_backend';
 import { ReloadDb } from './repository/reload_db';
 import { RepoWorkflow } from './repoworkflow';
 import {
@@ -12,6 +13,7 @@ async function execute_repository() {
   );
 
   workflow.add_step(new ReloadDb());
+  workflow.add_step(new MakeBundle_Backend());
 
   await workflow.doit();
 }
