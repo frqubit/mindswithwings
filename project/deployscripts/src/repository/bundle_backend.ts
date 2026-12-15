@@ -8,7 +8,7 @@ import {
 } from '../utils/repository/service/TempFileService';
 import { CreateTarball } from '../utils/repository/Tarball';
 
-export class MakeBundle_Backend extends RepoAction<TempPath> {
+class MakeBundle_Backend extends RepoAction<TempPath> {
   private createTarball: CreateTarball;
 
   constructor() {
