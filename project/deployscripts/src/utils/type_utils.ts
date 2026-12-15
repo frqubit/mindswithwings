@@ -37,3 +37,16 @@ export type LastElement<T extends readonly any[]> = T extends readonly [
 ]
   ? Last
   : never;
+
+export function isSameClass<T extends object>(a: unknown, b: T): a is T {
+  if (
+    typeof a !== 'object' ||
+    a === null ||
+    typeof b !== 'object' ||
+    b === null
+  ) {
+    return false;
+  }
+
+  return a.constructor === b.constructor;
+}

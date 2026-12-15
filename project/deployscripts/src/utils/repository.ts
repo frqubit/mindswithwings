@@ -1,3 +1,5 @@
+import { RepoWorkflow } from '../repoworkflow';
+
 export abstract class RepoAction {
   private _steps: RepoAction[];
   private _display: string;
@@ -17,15 +19,21 @@ export abstract class RepoAction {
     this._steps.push(action);
   }
 
-  abstract doit(): void | Promise<void>;
+  abstract doit(workflow: RepoWorkflow): void | Promise<void>;
 
-  async doit_all() {
+  async doit_all(workflow: RepoWorkflow) {
     console.log(`${this._display}:`);
 
     for (const step of this._steps) {
-      await step.doit_all();
+      await step.doit_all(workflow);
     }
 
-    await this.doit();
+    await this.doit(workflow);
   }
+}
+
+export abstract class RepoService {
+  static serviceName: string;
+
+  abstract teardown(): void | Promise<void>;
 }

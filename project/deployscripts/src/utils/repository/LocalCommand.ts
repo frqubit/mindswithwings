@@ -8,6 +8,7 @@ export const exec_async = promisify(exec);
 interface LocalCommandSettings {
   // Starts with / as in /pnpm-workspace.yaml
   cwd?: string;
+  env: Record<string, string>;
 }
 
 export class LocalCommand extends RepoAction {
@@ -28,6 +29,7 @@ export class LocalCommand extends RepoAction {
 
     await exec_async(this._command, {
       cwd,
+      env: this._settings?.env,
     });
   }
 }
