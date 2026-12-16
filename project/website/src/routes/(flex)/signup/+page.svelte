@@ -3,6 +3,9 @@
     import index_sideimg from "#lib/assets/index_sideimg.jpg";
     import solidbook_iconsvg from "#lib/assets/icons/solid_book.svg";
     import RegisterForm from "#lib/components/forms/RegisterForm.svelte";
+    import { page } from "$app/state";
+
+    let code = $derived(page.url.searchParams.get("code"));
 </script>
 
 <div
@@ -24,7 +27,7 @@
                 Create an account to<br />see your child's progress
             </h1>
 
-            <RegisterForm />
+            <RegisterForm code={code ?? ""} />
         </div>
     </div>
 </div>

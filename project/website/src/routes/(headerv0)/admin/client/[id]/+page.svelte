@@ -1,6 +1,7 @@
 <script lang="ts">
-    import { send_cookie_fetch } from "#lib";
+    import { send_cookie_fetch, WEBSITE_URI } from "#lib";
     import { SessionCompletion } from "#lib/backend/entities/Session.enum.ts";
+    import CopyBtn from "#lib/components/input/CopyBtn.svelte";
     import DoubleClickConfirm from "#lib/components/input/DoubleClickConfirm.svelte";
     import {
         AuthFetcher,
@@ -119,6 +120,13 @@
                         text="Create account code"
                     />
                 {:else}
+                    {#if /^code-[0-9]{8}$/.test(data.client.user_account)}
+                        <CopyBtn
+                            content={`${WEBSITE_URI}/signup?code=${data.client.user_account!.replace("code-", "")}`}
+                            text="Copy signup link"
+                        />
+                    {/if}
+
                     <DoubleClickConfirm
                         onclick={clear_account_connection}
                         clicks={4}
