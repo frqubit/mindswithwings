@@ -11,6 +11,7 @@ declare global {
     // interface Platform {}
   }
   const __GIT_HASH__: string;
+  const __SITE_ENV__: string;
 }
 
 export {};

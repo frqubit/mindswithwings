@@ -22,5 +22,8 @@ export default defineConfig({
   ],
   define: {
     __GIT_HASH__: JSON.stringify(`${now.format("YYYYMMDD")}_${shortHash}`),
+    __SITE_ENV__: JSON.stringify(
+      process.env.SITE_ENV === "staging" ? "staging" : "prod",
+    ),
   },
 });

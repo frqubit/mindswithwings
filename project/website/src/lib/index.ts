@@ -16,6 +16,7 @@ interface SiteConfigJson {
     local: SiteEnv;
     e2e: SiteEnv;
     prod: SiteEnv;
+    staging: SiteEnv;
   };
 }
 
@@ -24,6 +25,7 @@ interface SiteConfigJson {
 //////////////////////////////
 function get_active_env_name(): keyof SiteConfigJson["environments"] {
   if (!dev) return "prod";
+  if (__SITE_ENV__ === "staging") return "staging";
   // if (process.env.NODE_ENV == "e2e") return "e2e";
 
   return "local";

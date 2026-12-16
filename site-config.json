@@ -34,6 +34,21 @@
           "username": "ec2-user"
         }
       }
+    },
+    "staging": {
+      "backend_domain": "staging.mindswithwings.com",
+      "website_domain": "api.staging.mindswithwings.com",
+      "s3_basepath": "webdata/staging",
+      "https": true,
+      "loggers": {},
+      "ssh": {
+        "backend": {
+          "username": "ec2-user"
+        },
+        "website": {
+          "username": "ec2-user"
+        }
+      }
     }
   }
 }

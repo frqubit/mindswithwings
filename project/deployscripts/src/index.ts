@@ -13,7 +13,7 @@ async function execute_repository() {
     await setup_TempFileService(),
   );
 
-  workflow.add_step(new ReloadDb());
+  // workflow.add_step(new ReloadDb());
   workflow.add_step(new SendBundle_Backend());
   workflow.add_step(new SendBundle_Website());
 
