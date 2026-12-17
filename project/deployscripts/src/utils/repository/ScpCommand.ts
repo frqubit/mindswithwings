@@ -47,8 +47,8 @@ export class ScpPutCommand extends RepoAction {
     });
 
     const localSubpath =
-      typeof this._localSubpath === 'function'
-        ? this._localSubpath()
+      this._localSubpath instanceof OutputOf
+        ? this._localSubpath.get()
         : this._localSubpath;
 
     const proj_rootpath = await ProjectStructure.get_repository_rootpath();

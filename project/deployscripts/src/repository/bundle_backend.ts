@@ -37,6 +37,7 @@ class MakeBundle_Backend extends RepoAction<TempPath> {
           tarpath: 'pnpm-lock.yaml',
         },
         { source: '/project/backend/dist', tarpath: 'dist' },
+        { source: '/project/db/db.sql', tarpath: 'db.sql' },
       ]),
     );
   }

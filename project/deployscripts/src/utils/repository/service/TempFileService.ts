@@ -72,7 +72,7 @@ export class TempPathToProjectPath extends RepoAction<string> {
   }
 
   async doit(workflow: RepoWorkflow): Promise<string> {
-    const temp_path = this._tempPathInput();
+    const temp_path = this._tempPathInput.get();
     const project_root = await ProjectStructure.get_repository_rootpath();
 
     if (temp_path.fullpath.startsWith(project_root)) {

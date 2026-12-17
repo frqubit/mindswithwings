@@ -1,4 +1,5 @@
 import { SendBundle_Backend } from './repository/bundle_backend';
+import { SendBundle_HttpServer } from './repository/bundle_httpserver';
 import { SendBundle_Website } from './repository/bundle_website';
 import { ReloadDb } from './repository/reload_db';
 import { RepoWorkflow } from './repoworkflow';
@@ -16,6 +17,7 @@ async function execute_repository() {
   // workflow.add_step(new ReloadDb());
   workflow.add_step(new SendBundle_Backend());
   workflow.add_step(new SendBundle_Website());
+  workflow.add_step(new SendBundle_HttpServer());
 
   await workflow.doit();
 }

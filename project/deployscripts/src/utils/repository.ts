@@ -1,6 +1,16 @@
 import { RepoWorkflow } from '../repoworkflow';
 
-export type OutputOf<T> = () => T;
+export class OutputOf<T> {
+  private fn: () => T;
+
+  constructor(fn: () => T) {
+    this.fn = fn;
+  }
+
+  get(): T {
+    return this.fn();
+  }
+}
 
 export abstract class RepoAction<Out = void> {
   private _steps: RepoAction<any>[];
@@ -19,7 +29,7 @@ export abstract class RepoAction<Out = void> {
   }
 
   output_of(): OutputOf<Out> {
-    return () => this.get_output();
+    return new OutputOf(() => this.get_output());
   }
 
   get_output(): Out {

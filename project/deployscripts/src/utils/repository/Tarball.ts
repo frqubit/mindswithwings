@@ -1,15 +1,15 @@
 import { RepoWorkflow } from '@/src/repoworkflow';
-import { RepoAction } from '../repository';
+import { OutputOf, RepoAction } from '../repository';
 import { TempFileService, TempPath } from './service/TempFileService';
 import * as tar from 'tar-stream';
 import * as fs from 'node:fs';
-import { createGzip, gzip } from 'node:zlib';
+import { createGzip } from 'node:zlib';
 import { pipeline } from 'node:stream/promises';
 import { ProjectStructure } from '../project';
 import { readdir } from 'node:fs/promises';
 
 interface InputFileEntry {
-  source: string;
+  source: string | OutputOf<string>;
   tarpath: string;
 }
 
@@ -77,7 +77,9 @@ export class CreateTarball extends RepoAction<TempPath> {
     const pipelinePromise = pipeline(pack, createGzip(), destination);
 
     for (const { source, tarpath } of this._inputFiles) {
-      await add_file_to_pack(pack, source, tarpath);
+      const sourceVal = source instanceof OutputOf ? source.get() : source;
+
+      await add_file_to_pack(pack, sourceVal, tarpath);
     }
 
     pack.finalize();

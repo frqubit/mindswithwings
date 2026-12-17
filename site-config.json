@@ -36,8 +36,8 @@
       }
     },
     "staging": {
-      "backend_domain": "staging.mindswithwings.com",
-      "website_domain": "api.staging.mindswithwings.com",
+      "backend_domain": "api.staging.mindswithwings.com",
+      "website_domain": "staging.mindswithwings.com",
       "s3_basepath": "webdata/staging",
       "https": true,
       "loggers": {},
