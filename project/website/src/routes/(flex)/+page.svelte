@@ -14,6 +14,10 @@
             text: "A temporary password has been sent to your email",
             is_err: false,
         },
+        timedout: {
+            text: "Signing in took too long, please try again later",
+            is_err: true,
+        },
     };
 
     let msgcode = $derived(page.state.msgcode);

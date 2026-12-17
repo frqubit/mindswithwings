@@ -11,6 +11,7 @@
     import { EMAIL_RE } from "#lib/backend/utils/regexes.ts";
     import { localUserInfo } from "#lib/utils/user_utils.svelte.ts";
     import EnsureSingleClickBtn from "../input/EnsureSingleClickBtn.svelte";
+    import { goto } from "$app/navigation";
 
     let email = $state("");
     let password = $state("");
@@ -22,7 +23,24 @@
     async function attempt_signin() {
         const fetcher = FetcherWithDefaultClientSettings(AuthFetcher);
 
-        button_text = "...";
+        button_text = ".";
+
+        const dotdotdot = setInterval(() => {
+            button_text = ".".repeat(
+                button_text.length == 3 ? 1 : button_text.length + 1,
+            );
+        }, 500);
+
+        const sendSomewhereIfNotFulfilled = setTimeout(() => {
+            clearInterval(dotdotdot);
+            goto("/", {
+                state: { msgcode: "timedout" },
+                refreshAll: true,
+            });
+
+            button_text = "Sign in";
+        }, 3500);
+
         const output = await fetcher.SignInWithEmail({
             body: {
                 email,
@@ -31,6 +49,8 @@
         });
 
         if (EC_PASSWORD_RESET_REQUIRED.matches(output)) {
+            clearTimeout(sendSomewhereIfNotFulfilled);
+            clearInterval(dotdotdot);
             const new_url = new URL("/set_password", WEBSITE_URI);
             new_url.search = new URLSearchParams({
                 email,
@@ -42,12 +62,16 @@
 
         if (EC_SUCCESS.matches(output)) {
             const userinfo = await localUserInfo();
+            clearTimeout(sendSomewhereIfNotFulfilled);
+            clearInterval(dotdotdot);
             if (userinfo.value?.is_administrator) {
                 window.location.href = "/admin";
             } else {
                 window.location.href = "/homepage";
             }
         } else {
+            clearTimeout(sendSomewhereIfNotFulfilled);
+            clearInterval(dotdotdot);
             error_result = output.repr;
             button_text = "Sign in";
         }

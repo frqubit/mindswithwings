@@ -14,6 +14,7 @@
     import Section_RecentSessions from "./Section_RecentSessions.svelte";
     import Footer from "#lib/components/layout/Footer.svelte";
     import { setTitle } from "#lib/components/layout/PageTitle.svelte";
+    import { shortdate_string_from_date } from "#lib/utils/time_utils.js";
 
     const userInfoPromise = localUserInfo();
 
@@ -31,9 +32,38 @@
         const now = dayjs();
         const then = dayjs(d);
 
+        if (
+            now.date() == then.date() &&
+            now.month() == then.month() &&
+            now.year() == then.year()
+        ) {
+            return then.format("[at] h:mmA");
+        }
+
         const duration = dayjs.duration(now.diff(then));
 
-        return duration.humanize();
+        return `in ${duration.humanize()}`;
+    }
+
+    function get_daytime_string(d: Date): string {
+        const now = dayjs();
+        const then = dayjs(d);
+
+        if (
+            now.date() == then.date() &&
+            now.month() == then.month() &&
+            now.year() == then.year()
+        ) {
+            return "";
+        }
+
+        const timeFormatStr = then.minute() == 0 ? "h" : "h:mm";
+
+        const formatted = then.format(
+            `[${shortdate_string_from_date(d)}] [at] ${timeFormatStr}a`,
+        );
+
+        return formatted;
     }
 
     setTitle("Homepage");
@@ -69,7 +99,7 @@
                 ...
             {:then nextSession}
                 {#if nextSession}
-                    Next Session in {get_duration_string(nextSession.date)}
+                    Next Session {get_duration_string(nextSession.date)}
                 {:else}
                     No sessions scheduled
                 {/if}
@@ -78,7 +108,7 @@
         <span
             class="
                 text-lg sm:text-3xl
-                self-center lg:self-start
+                self-center lg:self-end
                 sm:mt-2
             "
         >
@@ -91,8 +121,24 @@
                     {:then userInfo}
                         {userInfo.find_student_of_mine(
                             nextSession?.students ?? [],
-                        )?.name} • {nextSession?.minutes} minutes
+                        )?.name}
                     {/await}
+                {/if}
+            {/await}
+        </span>
+
+        <span
+            class="
+                text-lg sm:text-3xl
+                self-center lg:self-end
+                sm:mt-2
+            "
+        >
+            {#await nextSessionPromise.resolver}
+                ...
+            {:then nextSession}
+                {#if nextSession}
+                    {get_daytime_string(nextSession.date)}
                 {/if}
             {/await}
         </span>
