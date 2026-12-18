@@ -1,4 +1,5 @@
 import { Log } from './server/IoStream';
+import { ServerStructureEl } from './server/Structure';
 
 export abstract class ServerAction {
   private _display: string;
@@ -25,9 +26,9 @@ export abstract class ServerAction {
 }
 
 export class ServerScriptBuilder {
-  private _commands: ServerCommand[] = [];
+  private _commands: (ServerCommand | ServerStructureEl)[] = [];
 
-  add(cmd: ServerCommand) {
+  add(cmd: ServerCommand | ServerStructureEl) {
     this._commands.push(cmd);
   }
 }
