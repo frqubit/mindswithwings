@@ -1,6 +1,9 @@
 import { RepoWorkflow } from '../repoworkflow';
 import { DnfInstalls } from '../server/dnf_installs';
 import { InstallPnpm } from '../server/install_node_pnpm';
+import { SetupHttpd } from '../server/setup_httpd';
+import { SetupBackend, SetupWebsite } from '../server/setup_webservers';
+import { UncompressTars } from '../server/uncompress_tars';
 import { RepoAction } from '../utils/repository';
 import { ScpPutCommand } from '../utils/repository/ScpCommand';
 import {
@@ -19,6 +22,10 @@ class Gen_SetupScript extends RepoAction<TempPath> {
     const serveractions: ServerAction[] = [
       new DnfInstalls(),
       new InstallPnpm(),
+      new UncompressTars(),
+      new SetupBackend(),
+      new SetupWebsite(),
+      new SetupHttpd(),
     ];
 
     this.scriptgen = this.add_step(new GenShellScript(serveractions));

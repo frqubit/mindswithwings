@@ -39,6 +39,8 @@ export class InstallPnpm extends ServerAction {
       new IfStatement(builder, new CommandFailed(status), new InstallNode()),
     );
 
-    builder.add(new ServerCommand(['npm', 'i', '-g', 'pnpm']));
+    builder.add(
+      new ServerCommand(['npm', 'i', '-g', '--allow-scripts=pnpm', 'pnpm']),
+    );
   }
 }

@@ -49,8 +49,12 @@ export class ServerScriptBuilder {
     this._commands.push(cmd);
   }
 
+  add_command(args: ServerCommandArg[], params?: ServerCommandParams) {
+    this.add(new ServerCommand(args, params));
+  }
+
   emit(): string {
-    let script = this._forked ? '' : '#!/bin/bash\nset -eu\n';
+    let script = this._forked ? '' : '#!/bin/bash\nset -e\n';
 
     for (const cmd of this._commands) {
       if (cmd instanceof ServerCommand) {
@@ -66,7 +70,8 @@ export class ServerScriptBuilder {
 
 type ServerCommandArg = string;
 interface ServerCommandParams {
-  sudo: boolean;
+  sudo?: boolean;
+  cwd?: string;
 }
 
 export class ServerCommand {
@@ -91,10 +96,16 @@ export class ServerCommand {
       })
       .join(' ');
 
+    let output = args_together;
+
     if (this._params?.sudo) {
-      return 'sudo ' + args_together;
-    } else {
-      return args_together;
+      output = 'sudo ' + output;
     }
+
+    if (this._params?.cwd) {
+      output = `( cd ${this._params.cwd} && ${output} )`;
+    }
+
+    return output;
   }
 }

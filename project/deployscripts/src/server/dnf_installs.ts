@@ -9,6 +9,7 @@ const dnf_packages: string[] = [
   'httpd',
   'certbot',
   'python3-certbot-apache',
+  'libatomic',
 ];
 
 export class DnfInstalls extends ServerAction {
