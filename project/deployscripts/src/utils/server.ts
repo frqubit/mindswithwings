@@ -9,6 +9,10 @@ export abstract class ServerAction {
     this._steps = [];
   }
 
+  add_step(step: ServerAction) {
+    this._steps.push(step);
+  }
+
   abstract build(builder: ServerScriptBuilder): void;
 
   build_all(builder: ServerScriptBuilder) {
@@ -26,19 +30,33 @@ export abstract class ServerAction {
 
 export class ServerScriptBuilder {
   private _commands: (ServerCommand | ServerStructureEl)[] = [];
+  private _uniq_counter: number = 0;
+  private _forked: boolean = false;
+
+  unique_number(): number {
+    return this._uniq_counter++;
+  }
+
+  fork(): ServerScriptBuilder {
+    const output = new ServerScriptBuilder();
+    output._commands = [];
+    output._forked = true;
+
+    return output;
+  }
 
   add(cmd: ServerCommand | ServerStructureEl) {
     this._commands.push(cmd);
   }
 
   emit(): string {
-    let script = '#!/bin/bash\nset -eu\n';
+    let script = this._forked ? '' : '#!/bin/bash\nset -eu\n';
 
     for (const cmd of this._commands) {
       if (cmd instanceof ServerCommand) {
         script += cmd.build() + '\n';
       } else {
-        script += cmd.build(this) + '\n';
+        script += cmd.build() + '\n';
       }
     }
 

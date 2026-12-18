@@ -17,7 +17,7 @@ class BuildShellScript extends RepoAction<string> {
     const builder = new ServerScriptBuilder();
 
     for (const action of this.actions) {
-      action.build(builder);
+      action.build_all(builder);
     }
 
     return builder.emit();
