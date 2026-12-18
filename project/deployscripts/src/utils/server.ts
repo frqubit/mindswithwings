@@ -1,0 +1,68 @@
+import { Log } from './server/IoStream';
+
+export abstract class ServerAction {
+  private _display: string;
+  private _steps: ServerAction[];
+
+  constructor(display: string) {
+    this._display = display;
+    this._steps = [];
+  }
+
+  abstract build(builder: ServerScriptBuilder): void;
+
+  build_all(builder: ServerScriptBuilder) {
+    if (this._display !== '') {
+      new Log(this._display).build(builder);
+    }
+
+    for (const step of this._steps) {
+      step.build_all(builder);
+    }
+
+    this.build(builder);
+  }
+}
+
+export class ServerScriptBuilder {
+  private _commands: ServerCommand[] = [];
+
+  add(cmd: ServerCommand) {
+    this._commands.push(cmd);
+  }
+}
+
+type ServerCommandArg = string;
+interface ServerCommandParams {
+  sudo: boolean;
+}
+
+export class ServerCommand {
+  private _args: ServerCommandArg[];
+  private _params: ServerCommandParams | undefined;
+
+  constructor(args: ServerCommandArg[], params?: ServerCommandParams) {
+    this._args = args;
+    this._params = params;
+  }
+
+  build(): string {
+    const args_together = this._args
+      .map((arg) => {
+        const escaped_qotes = arg.replaceAll('"', '\\"').replaceAll("'", "\\'");
+
+        if (arg.indexOf(' ')) {
+          return '"' + escaped_qotes + '"';
+        }
+
+        return arg;
+      })
+      .join(' ');
+
+    if (this._params?.sudo) {
+      return 'sudo ' + args_together;
+    } else {
+      return args_together;
+    }
+  }
+}
