@@ -1,4 +1,3 @@
-import { Log } from './server/IoStream';
 import { ServerStructureEl } from './server/Structure';
 
 export abstract class ServerAction {
@@ -14,7 +13,7 @@ export abstract class ServerAction {
 
   build_all(builder: ServerScriptBuilder) {
     if (this._display !== '') {
-      new Log(this._display).build(builder);
+      // new Log(this._display).build(builder);
     }
 
     for (const step of this._steps) {
@@ -30,6 +29,20 @@ export class ServerScriptBuilder {
 
   add(cmd: ServerCommand | ServerStructureEl) {
     this._commands.push(cmd);
+  }
+
+  emit(): string {
+    let script = '#!/bin/bash\nset -eu\n';
+
+    for (const cmd of this._commands) {
+      if (cmd instanceof ServerCommand) {
+        script += cmd.build() + '\n';
+      } else {
+        script += cmd.build(this) + '\n';
+      }
+    }
+
+    return script;
   }
 }
 
@@ -52,7 +65,7 @@ export class ServerCommand {
       .map((arg) => {
         const escaped_qotes = arg.replaceAll('"', '\\"').replaceAll("'", "\\'");
 
-        if (arg.indexOf(' ')) {
+        if (arg.indexOf(' ') !== -1) {
           return '"' + escaped_qotes + '"';
         }
 

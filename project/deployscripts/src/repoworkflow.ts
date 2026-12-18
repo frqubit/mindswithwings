@@ -27,7 +27,7 @@ export class RepoWorkflow {
     return this;
   }
 
-  add_step(action: RepoAction) {
+  add_step(action: RepoAction<any>) {
     this._steps.push(action);
   }
 
