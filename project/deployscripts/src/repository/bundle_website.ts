@@ -1,4 +1,5 @@
 import { RepoWorkflow } from '../repoworkflow';
+import { SITE_ENV_NAME } from '../utils/config';
 import { RepoAction } from '../utils/repository';
 import { LocalCommand } from '../utils/repository/LocalCommand';
 import { ScpPutCommand } from '../utils/repository/ScpCommand';
@@ -17,6 +18,9 @@ class MakeBundle_Website extends RepoAction<TempPath> {
     this.add_step(
       new LocalCommand('pnpm build', {
         cwd: '/project/website',
+        env: {
+          SITE_ENV: SITE_ENV_NAME,
+        },
       }),
     );
 

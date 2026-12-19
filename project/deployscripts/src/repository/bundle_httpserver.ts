@@ -1,5 +1,5 @@
 import { RepoWorkflow } from '../repoworkflow';
-import { SITE_ENV } from '../utils/config';
+import { SITE_ENV, SITE_ENV_NAME } from '../utils/config';
 import { RepoAction } from '../utils/repository';
 import { WriteFile } from '../utils/repository/FileIo';
 import { StrReplace } from '../utils/repository/Primitives';
@@ -72,6 +72,45 @@ const site_ssl_conf = `
 </IfModule>
 `;
 
+const api_service = `
+[Unit]
+Description=Tutoring API
+After=network.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+Restart=always
+RestartSec=1
+User=ec2-user
+Environment="NODE_ENV=%%ENV%%"
+ExecStart=/bin/bash -l -c 'exec "$@"' _ node dist/src/main.js
+WorkingDirectory=/home/ec2-user/api
+
+[Install]
+WantedBy=multi-user.target
+`;
+
+const site_service = `
+[Unit]
+Description=Tutoring website
+After=network.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+Restart=always
+RestartSec=1
+User=ec2-user
+Environment="PORT=5173"
+Environment="NODE_ENV=%%ENV%%"
+ExecStart=/bin/bash -l -c 'exec "$@"' _ node build
+WorkingDirectory=/home/ec2-user/app
+
+[Install]
+WantedBy=multi-user.target
+`;
+
 class MakeBundle_HttpServer extends RepoAction<TempPath> {
   private tar_bundle: CreateTarball;
 
@@ -126,6 +165,30 @@ class MakeBundle_HttpServer extends RepoAction<TempPath> {
       new TempPathToProjectPath(site_ssl_conf_file.output_of()),
     );
 
+    const api_service_contents = this.add_step(
+      new StrReplace(api_service, '%%ENV%%', SITE_ENV_NAME),
+    );
+
+    const api_service_file = this.add_step(
+      new WriteFile('*.service', api_service_contents.output_of()),
+    );
+
+    const api_service_path = this.add_step(
+      new TempPathToProjectPath(api_service_file.output_of()),
+    );
+
+    const site_service_contents = this.add_step(
+      new StrReplace(site_service, '%%ENV%%', SITE_ENV_NAME),
+    );
+
+    const site_service_file = this.add_step(
+      new WriteFile('*.service', site_service_contents.output_of()),
+    );
+
+    const site_service_path = this.add_step(
+      new TempPathToProjectPath(site_service_file.output_of()),
+    );
+
     this.tar_bundle = this.add_step(
       new CreateTarball([
         { source: api_conf_path.output_of(), tarpath: 'api.conf' },
@@ -133,8 +196,8 @@ class MakeBundle_HttpServer extends RepoAction<TempPath> {
         { source: site_conf_path.output_of(), tarpath: 'site.conf' },
         { source: site_ssl_conf_path.output_of(), tarpath: 'site-ssl.conf' },
         { source: '/deploy/httpd/httpd.conf', tarpath: 'httpd.conf' },
-        { source: '/deploy/api.service', tarpath: 'api.service' },
-        { source: '/deploy/site.service', tarpath: 'site.service' },
+        { source: api_service_path.output_of(), tarpath: 'api.service' },
+        { source: site_service_path.output_of(), tarpath: 'site.service' },
         { source: '/deploy/scripts/backup-sql.sh', tarpath: 'backup-sql.sh' },
       ]),
     );

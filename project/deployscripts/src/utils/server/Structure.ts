@@ -86,7 +86,7 @@ export class IfStatement extends ServerStructureEl {
   }
 
   build(): string {
-    const startline = `if [[ ${this.condition.build()} ]]; then`;
+    const startline = `if ${this.condition.build()}; then`;
     const endline = 'fi';
 
     this.action.build_all(this.forked_builder);

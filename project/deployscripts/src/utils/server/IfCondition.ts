@@ -14,7 +14,7 @@ export class CommandSucceeded extends IfCondition {
   }
 
   build(): string {
-    return `"$${this.captured_status.variable.name}" == "0"`;
+    return `[[ "$${this.captured_status.variable.name}" == "0" ]]`;
   }
 }
 
@@ -28,7 +28,7 @@ export class CommandFailed extends IfCondition {
   }
 
   build(): string {
-    return `"$${this.captured_status.variable.name}" != "0"`;
+    return `[[ "$${this.captured_status.variable.name}" != "0" ]]`;
   }
 }
 
@@ -42,6 +42,24 @@ export class DirectoryDoesNotExist extends IfCondition {
   }
 
   build(): string {
-    return `! -d "${this.server_path}"`;
+    return `[[ ! -d "${this.server_path}" ]]`;
+  }
+}
+
+export class FileDoesNotExist extends IfCondition {
+  private server_path: string;
+  private sudo: boolean;
+
+  constructor(server_path: string, sudo?: boolean) {
+    super();
+
+    this.server_path = server_path;
+    this.sudo = sudo ?? false;
+  }
+
+  build(): string {
+    const sudoIfWanted = this.sudo ? 'sudo ' : '';
+
+    return `! ${sudoIfWanted}[ -e ${this.server_path} ]`;
   }
 }

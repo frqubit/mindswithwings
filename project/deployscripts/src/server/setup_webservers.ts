@@ -19,6 +19,8 @@ export class SetupBackend extends ServerAction {
       cwd: '/home/ec2-user/api',
     });
 
+    builder.add_command(['systemctl', 'daemon-reload'], { sudo: true });
+
     builder.add_command(['systemctl', 'enable', 'api'], {
       sudo: true,
     });
@@ -50,6 +52,8 @@ export class SetupWebsite extends ServerAction {
     builder.add_command(['pnpm', 'i', '--dangerously-allow-all-builds'], {
       cwd: '/home/ec2-user/app',
     });
+
+    builder.add_command(['systemctl', 'daemon-reload'], { sudo: true });
 
     builder.add_command(['systemctl', 'enable', 'site'], {
       sudo: true,
