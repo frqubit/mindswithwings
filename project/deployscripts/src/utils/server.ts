@@ -17,7 +17,7 @@ export abstract class ServerAction {
 
   build_all(builder: ServerScriptBuilder) {
     if (this._display !== '') {
-      // new Log(this._display).build(builder);
+      builder.add_command(['echo', `[[ ${this._display} ]]`]);
     }
 
     for (const step of this._steps) {

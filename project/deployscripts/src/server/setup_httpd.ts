@@ -44,7 +44,7 @@ export class SetupHttpd extends ServerAction {
     this.add_step(
       new MovePath(
         '/home/ec2-user/httpserver/api.conf',
-        '/etc/httpd/conf/httpd.conf',
+        '/etc/httpd/conf.d/api.conf',
         { sudo: true },
       ),
     );
@@ -52,7 +52,7 @@ export class SetupHttpd extends ServerAction {
     this.add_step(
       new MovePath(
         '/home/ec2-user/httpserver/site.conf',
-        '/etc/httpd/conf/httpd.conf',
+        '/etc/httpd/conf.d/site.conf',
         { sudo: true },
       ),
     );
@@ -63,7 +63,7 @@ export class SetupHttpd extends ServerAction {
     this.add_step(
       new MovePath(
         '/home/ec2-user/httpserver/api-ssl.conf',
-        '/etc/httpd/conf/httpd.conf',
+        '/etc/httpd/conf.d/api-ssl.conf',
         { sudo: true },
       ),
     );
@@ -71,7 +71,7 @@ export class SetupHttpd extends ServerAction {
     this.add_step(
       new MovePath(
         '/home/ec2-user/httpserver/site-ssl.conf',
-        '/etc/httpd/conf/httpd.conf',
+        '/etc/httpd/conf.d/site-ssl.conf',
         { sudo: true },
       ),
     );
@@ -79,6 +79,7 @@ export class SetupHttpd extends ServerAction {
 
   build(builder: ServerScriptBuilder): void {
     builder.add_command(['systemctl', 'enable', 'httpd'], { sudo: true });
+    builder.add_command(['systemctl', 'restart', 'httpd'], { sudo: true });
     builder.add_command(['systemctl', 'start', 'httpd'], { sudo: true });
   }
 }

@@ -3,7 +3,7 @@ import {
   ServerCommand,
   ServerScriptBuilder,
 } from '../utils/server';
-import { CommandFailed, CommandSucceeded } from '../utils/server/IfCondition';
+import { CommandFailed } from '../utils/server/IfCondition';
 import { CaptureStatus, IfStatement, Pipe } from '../utils/server/Structure';
 
 export class InstallNode extends ServerAction {
@@ -30,17 +30,19 @@ export class InstallPnpm extends ServerAction {
   }
 
   build(builder: ServerScriptBuilder): void {
-    const check_for_node = new ServerCommand(['command', '-v', 'node']);
-    const status = new CaptureStatus(builder, check_for_node);
-
-    builder.add(status);
+    //     const check_for_node = new ServerCommand(['command', '-v', 'node']);
+    //     const status = new CaptureStatus(builder, check_for_node);
+    //
+    //     builder.add(status);
+    //
+    //     builder.add(
+    //       new IfStatement(builder, new CommandFailed(status), new InstallNode()),
+    //     );
 
     builder.add(
-      new IfStatement(builder, new CommandFailed(status), new InstallNode()),
-    );
-
-    builder.add(
-      new ServerCommand(['npm', 'i', '-g', '--allow-scripts=pnpm', 'pnpm']),
+      new ServerCommand(['npm', 'i', '-g', '--allow-scripts=pnpm', 'pnpm'], {
+        sudo: true,
+      }),
     );
   }
 }

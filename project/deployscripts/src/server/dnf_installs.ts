@@ -10,6 +10,8 @@ const dnf_packages: string[] = [
   'certbot',
   'python3-certbot-apache',
   'libatomic',
+  'nodejs24',
+  'nodejs24-npm',
 ];
 
 export class DnfInstalls extends ServerAction {
