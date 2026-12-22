@@ -67,7 +67,7 @@ export class AuthController {
     response.status(500).send('');
   }
 
-  // Development only
+  // Masquerading
   @Get('devsignin')
   async devGetAuthTokenAs(
     @Query('clientid') clientid: string,
@@ -90,7 +90,7 @@ export class AuthController {
     if (!(authtoken instanceof AuthProblem)) {
       const serialized = AnyAuthTokenVersion.ser(authtoken);
       if (!(serialized instanceof SerFailure)) {
-        response.cookie('TAUTH', serialized, {
+        response.cookie(`TAUTH_${SITE_ENV_NAME}`, serialized, {
           expires: authtoken.expires,
           path: '/',
           domain: COOKIE_DOMAIN,
@@ -111,10 +111,10 @@ export class AuthController {
       domain: COOKIE_DOMAIN,
     };
 
-    response.clearCookie('TAUTHA', cookieSettings);
-    response.clearCookie('TAUTHI', cookieSettings);
-    response.clearCookie('TAUTHR', cookieSettings);
-    response.clearCookie('TAUTH', cookieSettings);
+    response.clearCookie(`TAUTHA_${SITE_ENV_NAME}`, cookieSettings);
+    response.clearCookie(`TAUTHI_${SITE_ENV_NAME}`, cookieSettings);
+    response.clearCookie(`TAUTHR_${SITE_ENV_NAME}`, cookieSettings);
+    response.clearCookie(`TAUTH_${SITE_ENV_NAME}`, cookieSettings);
 
     this.logger.log('Used Logout');
 
@@ -204,20 +204,20 @@ export class AuthController {
 
   private async set_tokens(tokens: Tokens, utils: ControllerCallUtils) {
     utils.SetCookie({
-      name: 'TAUTHI',
+      name: `TAUTHI_${SITE_ENV_NAME}`,
       value: tokens.id_token,
       expires: new Date(tokens.expires_in),
     });
 
     utils.SetCookie({
-      name: 'TAUTHA',
+      name: `TAUTHA_${SITE_ENV_NAME}`,
       value: tokens.access_token,
       expires: new Date(tokens.expires_in),
     });
 
     if (tokens.refresh_token) {
       utils.SetCookie({
-        name: 'TAUTHR',
+        name: `TAUTHR_${SITE_ENV_NAME}`,
         value: tokens.refresh_token,
         expires: new Date(tokens.expires_in),
       });
@@ -231,7 +231,7 @@ export class AuthController {
       const serialized = AnyAuthTokenVersion.ser(authtoken);
       if (!(serialized instanceof SerFailure)) {
         utils.SetCookie({
-          name: 'TAUTH',
+          name: `TAUTH_${SITE_ENV_NAME}`,
           value: serialized,
           expires: authtoken.expires,
         });

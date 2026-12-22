@@ -43,7 +43,7 @@ export const WEBSITE_URI = `${SITE_ENV.https ? 'https' : 'http'}://${SITE_ENV.we
 export const BACKEND_URI = `${SITE_ENV.https ? 'https' : 'http'}://${SITE_ENV.backend_domain}`;
 
 function get_cookie_domain(): string | undefined {
-  const as_url = new URL(BACKEND_URI);
+  const as_url = new URL(WEBSITE_URI);
 
   if (as_url.hostname === 'localhost') {
     return undefined;

@@ -21,7 +21,7 @@ import {
 } from './AwsCognito.service';
 import crypto from 'node:crypto';
 import { SendEmailCommand, SESv2Client } from '@aws-sdk/client-sesv2';
-import { SITE_CONFIG, WEBSITE_URI } from '@/src/config';
+import { SITE_CONFIG, SITE_ENV_NAME, WEBSITE_URI } from '@/src/config';
 import {
   EC_INTERNAL_ERROR,
   EC_INVALID_EMAIL,
@@ -230,7 +230,8 @@ export class AuthService {
   async getAuthToken(
     req: Request,
   ): Promise<LatestAuthTokenFormat | AuthProblem> {
-    const authtoken = req.cookies['TAUTH'] as string | undefined;
+    const authtoken = req.cookies[`TAUTH_${SITE_ENV_NAME}`] as
+      string | undefined;
 
     if (authtoken) {
       // The cookie exists

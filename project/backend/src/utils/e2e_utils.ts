@@ -169,7 +169,7 @@ export function TesterFnFromGenerics<
       );
 
       if (tauth) {
-        correct_method = correct_method.set('Cookie', `TAUTH=${tauth}`);
+        correct_method = correct_method.set('Cookie', `TAUTH_e2e=${tauth}`);
       }
 
       await correct_method
@@ -238,7 +238,7 @@ export function TesterFnFromGenerics<
       );
 
       if (tauth) {
-        correct_method = correct_method.set('Cookie', `TAUTH=${tauth}`);
+        correct_method = correct_method.set('Cookie', `TAUTH_e2e=${tauth}`);
       }
 
       await correct_method

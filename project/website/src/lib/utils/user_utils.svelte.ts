@@ -6,8 +6,12 @@ import {
   AnyVersion as AnyUserInfoVersion,
 } from "#lib/backend/webdata/user_info.ts";
 import { AnyVersion as AnyAuthTokenVersion } from "#lib/backend/webdata/auth_token.ts";
-import { AuthFetcher, FetcherWithDefaultClientSettings } from "#lib/fetchers.ts";
+import {
+  AuthFetcher,
+  FetcherWithDefaultClientSettings,
+} from "#lib/fetchers.ts";
 import { getCookie } from "./cookie_utils";
+import { SITE_ENV_NAME } from "#lib";
 
 interface StudentBasics {
   name: string;
@@ -33,7 +37,7 @@ export class UserInfoCls {
 
           if ("_version" in any_version_val) {
             // Check if it needs to be reset anyway from the cookie
-            const tauth_cookie = getCookie("TAUTH") || "";
+            const tauth_cookie = getCookie(`TAUTH_${SITE_ENV_NAME}`) || "";
             if (!tauth_cookie) {
               this.value = null;
               return;

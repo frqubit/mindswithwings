@@ -40,7 +40,9 @@
       "website_domain": "staging.mindswithwings.com",
       "s3_basepath": "webdata/staging",
       "https": true,
-      "loggers": {},
+      "loggers": {
+        "http": true
+      },
       "ssh": {
         "backend": {
           "username": "ec2-user"

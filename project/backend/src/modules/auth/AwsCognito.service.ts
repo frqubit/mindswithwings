@@ -1,4 +1,4 @@
-import { SITE_ENV } from '@/src/config';
+import { SITE_ENV, SITE_ENV_NAME } from '@/src/config';
 import { COGNITO_SECRETS_NAME, FORCE_COGNITO } from '@/src/config-serveronly';
 import { AuthProblem } from '@/src/utils/auth_utils';
 import {
@@ -246,7 +246,7 @@ export class AwsCognitoService {
     req: Request,
   ): Promise<IdentityTokenPayload | AuthProblem> {
     // Always creates an administrator token
-    const id = req.cookies['TAUTHI'] as string | undefined;
+    const id = req.cookies[`TAUTHI_${SITE_ENV_NAME}`] as string | undefined;
 
     if (id) {
       try {
@@ -256,7 +256,8 @@ export class AwsCognitoService {
       }
     }
 
-    const refresh = req.cookies['TAUTHR'] as string | undefined;
+    const refresh = req.cookies[`TAUTHR_${SITE_ENV_NAME}`] as
+      string | undefined;
     if (refresh) {
       return AuthProblem.tokens_expired();
     } else {

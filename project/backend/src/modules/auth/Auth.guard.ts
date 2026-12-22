@@ -24,7 +24,9 @@ export class AuthGuard implements CanActivate {
     if (!(authtoken instanceof AuthProblem)) {
       return true;
     } else {
-      const refresh_token = request.cookies['TAUTHR'] as string;
+      const refresh_token = request.cookies[
+        `TAUTHR_${SITE_ENV_NAME}`
+      ] as string;
       if (refresh_token) {
         return false;
       } else {
@@ -55,7 +57,7 @@ export class AuthMiddleware implements NestMiddleware {
     }
 
     if (!auth_successful) {
-      const refresh_token = req.cookies['TAUTHR'] as string;
+      const refresh_token = req.cookies[`TAUTHR_${SITE_ENV_NAME}`] as string;
       if (refresh_token) {
         return res.status(403).send('refresh');
       } else {
