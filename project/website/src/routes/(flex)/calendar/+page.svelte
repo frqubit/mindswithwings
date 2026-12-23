@@ -161,7 +161,9 @@
                 <div
                     class="self-stretch flex flex-col lg:flex-row justify-start items-start"
                 >
-                    <div class="self-stretch flex flex-row lg:contents">
+                    <div
+                        class="self-stretch flex flex-row justify-start items-center"
+                    >
                         <span class="text-2xl font-bold">
                             {shortdate_string_from_date(activeSession.date)}
                         </span>
@@ -172,7 +174,7 @@
                             )}
                         </span>
                     </div>
-                    <span class="md:text-lg md:ml-auto">
+                    <span class="md:text-lg md:self-center md:ml-auto">
                         {#await userInfoPromise}
                             ...
                         {:then userInfo}
