@@ -3,6 +3,7 @@ import { HandlerInfo } from '../../utils/handler_utils';
 import { FetcherGenerator } from '../../utils/fetcher_utils';
 import { SessionCompletion } from '../../entities/Session.enum';
 import { LatestVersion as LatestSessionNoteVersion } from '../../webdata/session_note';
+import { SessionSummaryWebdata } from '../../webdata/session_summary';
 import { C_MYSELF } from '../../utils/constants';
 
 const SessionValue = BuiltinSerdeType.object({
@@ -81,12 +82,7 @@ export const Handlers = {
 
   Submit: new HandlerInfo({
     dev_key: 'submit',
-    call_variant: BuiltinSerdeType.array(BuiltinSerdeType.string),
-    // call_variant: BuiltinSerdeType.object({
-    //   subject: BuiltinSerdeType.string,
-    //   tutor_notes: BuiltinSerdeType.array(BuiltinSerdeType.string),
-    //   event_summary: BuiltinSerdeType.array(BuiltinSerdeType.string),
-    // }),
+    call_variant: SessionSummaryWebdata.latest_serde,
     params: {
       id: BuiltinSerdeType.number,
       variant: BuiltinSerdeType.enum(SessionCompletion),
@@ -188,6 +184,15 @@ export const Handlers = {
         event_summary: BuiltinSerdeType.array(BuiltinSerdeType.string),
       }),
     ),
+  }),
+
+  GetSessionSummary: new HandlerInfo({
+    dev_key: 'get_session_summary',
+    call_variant: 'GET',
+    params: {
+      sessionId: BuiltinSerdeType.number,
+    },
+    output: BuiltinSerdeType.nullable(SessionSummaryWebdata.latest_serde),
   }),
 
   GetCalendarPage: new HandlerInfo({

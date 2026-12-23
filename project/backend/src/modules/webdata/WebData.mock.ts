@@ -1,6 +1,11 @@
 import { DeFailure, Serde, SerdeT, SerFailure } from '@/src/utils/serde_utils';
 import { Error, gen_error } from '../Error';
 import { SITE_ENV } from '@/src/config';
+import {
+  LatestWebdataSchemaT,
+  WebdataSchema,
+  WebdataSchemaT,
+} from '@/src/utils/webdata_utils';
 
 export class MockWebDataService {
   private _storage: Record<string, string | Buffer> = {};
@@ -28,6 +33,22 @@ export class MockWebDataService {
     this._storage[`${SITE_ENV.s3_basepath}/${key}`] = value;
 
     return null;
+  }
+
+  saveWebdataToFile<T extends WebdataSchema<any>>(
+    webdata: T,
+    key: string,
+    value: LatestWebdataSchemaT<T>,
+  ): Promise<null | Error> {
+    return this.saveSerdeToFile(webdata.any_serde, key, value);
+  }
+
+  saveAnyWebdataToFile<T extends WebdataSchema<any>>(
+    webdata: T,
+    key: string,
+    value: WebdataSchemaT<T>,
+  ): Promise<null | Error> {
+    return this.saveSerdeToFile(webdata.any_serde, key, value);
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await
@@ -58,5 +79,14 @@ export class MockWebDataService {
     if (typeof val == 'string') return gen_error(`does not contain string`);
 
     return val;
+  }
+
+  readWebdataFromFile<T extends WebdataSchema<any>>(
+    webdata: T,
+    key: string,
+  ): Promise<WebdataSchemaT<T> | Error> {
+    return this.readSerdeFromFile(webdata.any_serde, key) as Promise<
+      WebdataSchemaT<T> | Error
+    >;
   }
 }

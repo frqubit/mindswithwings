@@ -7,6 +7,11 @@ import {
 } from '@aws-sdk/client-s3';
 import { SITE_ENV, SITE_CONFIG } from '@/src/config';
 import { Error, gen_error } from '../Error';
+import {
+  LatestWebdataSchemaT,
+  WebdataSchema,
+  WebdataSchemaT,
+} from '@/src/utils/webdata_utils';
 
 @Injectable()
 export class WebDataService {
@@ -43,20 +48,20 @@ export class WebDataService {
     return null;
   }
 
-  async saveBufferToFile(key: string, value: Buffer): Promise<null | Error> {
-    const write_request = new PutObjectCommand({
-      Bucket: SITE_CONFIG.s3_bucket,
-      Key: `${SITE_ENV.s3_basepath}${key}`,
-      Body: value,
-    });
+  saveWebdataToFile<T extends WebdataSchema<any>>(
+    webdata: T,
+    key: string,
+    value: LatestWebdataSchemaT<T>,
+  ): Promise<null | Error> {
+    return this.saveSerdeToFile(webdata.any_serde, key, value);
+  }
 
-    try {
-      await this.s3_client.send(write_request);
-    } catch (e) {
-      return gen_error(e);
-    }
-
-    return null;
+  saveAnyWebdataToFile<T extends WebdataSchema<any>>(
+    webdata: T,
+    key: string,
+    value: WebdataSchemaT<T>,
+  ): Promise<null | Error> {
+    return this.saveSerdeToFile(webdata.any_serde, key, value);
   }
 
   async readSerdeFromFile<T extends Serde<any>>(
@@ -111,6 +116,15 @@ export class WebDataService {
     } catch (e) {
       return gen_error(e);
     }
+  }
+
+  readWebdataFromFile<T extends WebdataSchema<any>>(
+    webdata: T,
+    key: string,
+  ): Promise<WebdataSchemaT<T> | Error> {
+    return this.readSerdeFromFile(webdata.any_serde, key) as Promise<
+      WebdataSchemaT<T> | Error
+    >;
   }
 }
 

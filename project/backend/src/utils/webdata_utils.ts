@@ -33,6 +33,14 @@ export class WebdataSchema<const T extends readonly MappedToSerde<any>[]> {
     ] as LastElement<MappedToSerdeVersionables<T>>;
   }
 
+  public get latest_serde(): LastElement<typeof this.serde_table> {
+    return this._latest_serde;
+  }
+
+  public get any_serde(): Serde<SerdeT<MappedToSerdeVersionables<T>[number]>> {
+    return this._any_serde;
+  }
+
   public serialize(v: UnmappedFromSerde<LastElement<T>>): string | SerFailure {
     return this._any_serde.ser(
       v as SerdeT<MappedToSerdeVersionables<T>[number]>,

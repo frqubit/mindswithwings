@@ -15,7 +15,6 @@
     import { shortdate_string_from_date } from "#lib/utils/time_utils.ts";
     import { localUserInfo } from "#lib/utils/user_utils.svelte.ts";
     import { setTitle } from "#lib/components/layout/PageTitle.svelte";
-    import { SvelteMap } from "svelte/reactivity";
     import ArrowLeft from "./Icon_ArrowLeft.svelte";
     import ArrowRight from "./Icon_ArrowRight.svelte";
 
@@ -27,6 +26,11 @@
         >
     >();
 
+    let summaries_cache = new Map<
+        number,
+        Awaited<ReturnType<typeof _example_sessionsummary_returntype>>
+    >();
+
     const _example_calendarpage_returntype = async () => {
         const fetcher = FetcherWithDefaultClientSettings(SessionFetcher);
         const res = await fetcher.GetCalendarPage({
@@ -34,6 +38,15 @@
         });
 
         if ("error" in res) return null;
+
+        return res;
+    };
+
+    const _example_sessionsummary_returntype = async () => {
+        const fetcher = FetcherWithDefaultClientSettings(SessionFetcher);
+        const res = await fetcher.GetSessionSummary({
+            params: { sessionId: 0 },
+        });
 
         return res;
     };
@@ -98,7 +111,30 @@
             (v) => v.id === id_index.id && v.index == id_index.index,
         );
 
-        return session ?? null;
+        // Get the summary if able
+        const fetcher = FetcherWithDefaultClientSettings(SessionFetcher);
+        let summary = null;
+
+        if (id_index.index === 0) {
+            if (summaries_cache.has(id_index.id)) {
+                summary = summaries_cache.get(id_index.id);
+            } else {
+                summary = await fetcher.GetSessionSummary({
+                    params: {
+                        sessionId: id_index.id,
+                    },
+                });
+
+                summaries_cache.set(id_index.id, summary);
+            }
+        }
+
+        return session
+            ? {
+                  session,
+                  summary,
+              }
+            : null;
     }
 
     const userInfoPromise = localUserInfo();
@@ -106,7 +142,8 @@
         id: number;
         index: number;
     } | null = $state(null);
-    let activeSession = $derived(
+
+    let activeSessionData = $derived(
         await findActiveSessionFromId(activeSessionId),
     );
 
@@ -157,18 +194,20 @@
         <div
             class="flex flex-col justify-start items-start flex-2 self-stretch p-5"
         >
-            {#if activeSession}
+            {#if activeSessionData}
                 <div
                     class="self-stretch flex flex-col lg:flex-row justify-start items-start"
                 >
                     <div class="self-stretch flex flex-row lg:contents">
                         <span class="text-2xl font-bold">
-                            {shortdate_string_from_date(activeSession.date)}
+                            {shortdate_string_from_date(
+                                activeSessionData.session.date,
+                            )}
                         </span>
                         <span class="text-lg ml-auto md:ml-4">
                             {date_minutes_to_duration_string(
-                                activeSession.date,
-                                activeSession.minutes,
+                                activeSessionData.session.date,
+                                activeSessionData.session.minutes,
                             )}
                         </span>
                     </div>
@@ -177,30 +216,46 @@
                             ...
                         {:then userInfo}
                             {userInfo.find_student_of_mine(
-                                activeSession.students,
+                                activeSessionData.session.students,
                             )?.name ?? "No student of mine"}
                         {/await}
                     </span>
                 </div>
                 <span>
-                    {#if activeSession.completed === SessionCompletion.NONE}
-                        {#if new Date() < activeSession.date}
+                    {#if activeSessionData.session.completed === SessionCompletion.NONE}
+                        {#if new Date() < activeSessionData.session.date}
                             This session is coming soon
-                        {:else if Date.now() < activeSession.date.getTime() + MS_PER_MINUTE * activeSession.minutes}
+                        {:else if Date.now() < activeSessionData.session.date.getTime() + MS_PER_MINUTE * activeSessionData.session.minutes}
                             This session is in progress
                         {:else}
                             This session is being processed
                         {/if}
-                    {:else if activeSession.completed === SessionCompletion.COMPLETED}
+                    {:else if activeSessionData.session.completed === SessionCompletion.COMPLETED}
                         This session has been attended and processed
-                    {:else if activeSession.completed === SessionCompletion.LATECANCEL}
+                    {:else if activeSessionData.session.completed === SessionCompletion.LATECANCEL}
                         This session was cancelled with short notice and was
                         processed with a late cancel charge
-                    {:else if activeSession.completed === SessionCompletion.NOSHOW}
+                    {:else if activeSessionData.session.completed === SessionCompletion.NOSHOW}
                         The student did not show up for this session and it was
                         logged as a no-show
                     {/if}
                 </span>
+
+                {#if activeSessionData.summary}
+                    <span class="text-xl mt-5">
+                        Subject: {activeSessionData.summary.subject}
+                    </span>
+
+                    <ul class="list-disc ml-6">
+                        {#each activeSessionData.summary.event_summary as item}
+                            <li>
+                                {item}
+                            </li>
+                        {/each}
+                    </ul>
+                {:else if activeSessionData.session.completed != SessionCompletion.NONE}
+                    <span> This session has no summary data saved</span>
+                {/if}
             {:else}
                 <span>Click a session to see its details</span>
             {/if}

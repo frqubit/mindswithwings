@@ -35,6 +35,7 @@ import {
   LatestVersion as LatestSessionNoteVersion,
   LatestFormat as LatestSessionNoteFormat,
 } from '@/src/webdata/session_note';
+import { SessionSummaryWebdata } from '@/src/webdata/session_summary';
 import { C_ASCENDING, C_DESCENDING } from '@/src/utils/constants';
 import {
   CacheService,
@@ -42,6 +43,7 @@ import {
   RootCache,
   SubCache,
 } from '../cache/Cache.service';
+import { LatestWebdataSchemaT } from '@/src/utils/webdata_utils';
 
 const MS_IN_WEEK = 1000 * 60 * 60 * 24 * 7;
 
@@ -269,10 +271,62 @@ export class SessionService {
     await this.add_note_to_session(session_id, student_id, note);
   }
 
+  async set_summary_for_session(
+    id: number,
+    summary: LatestWebdataSchemaT<typeof SessionSummaryWebdata>,
+  ): Promise<undefined | Error> {
+    const session = await this.sessionRepository.findOne({
+      where: { id },
+      relations: { students_r: { student: { client: true } } },
+    });
+
+    if (session === null) {
+      return gen_error("This session doesn't exist!");
+    }
+
+    if (session.completed == SessionCompletion.NONE) {
+      return gen_error("This session isn't completed!");
+    }
+
+    await this.webdataService.saveWebdataToFile(
+      SessionSummaryWebdata,
+      `/session_summaries/${id}`,
+      summary,
+    );
+  }
+
+  async get_summary_for_session(
+    id: number,
+  ): Promise<undefined | LatestWebdataSchemaT<typeof SessionSummaryWebdata>> {
+    const session = await this.sessionRepository.findOne({
+      where: { id },
+      relations: { students_r: { student: { client: true } } },
+    });
+
+    if (session === null) {
+      return;
+    }
+
+    if (session.completed == SessionCompletion.NONE) {
+      return;
+    }
+
+    const output = await this.webdataService.readWebdataFromFile(
+      SessionSummaryWebdata,
+      `/session_summaries/${id}`,
+    );
+
+    if ('error' in output) {
+      return;
+    }
+
+    return output;
+  }
+
   async submit(
     id: number,
     variant: SessionCompletion,
-    events: string[],
+    summary: LatestWebdataSchemaT<typeof SessionSummaryWebdata>,
   ): Promise<undefined | Error> {
     const session = await this.sessionRepository.findOne({
       where: { id },
@@ -317,10 +371,7 @@ export class SessionService {
         Logger.warn(newSession);
       }
 
-      const student_ids = session.students_r.map((sr) => sr.student.id);
-      await Promise.all(
-        student_ids.map((s) => this.add_events_to_session(id, s, events)),
-      );
+      await this.set_summary_for_session(id, summary);
     } else {
       return gen_error('This session is already completed!');
     }

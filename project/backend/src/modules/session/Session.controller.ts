@@ -503,6 +503,43 @@ export class SessionController {
     });
   }
 
+  @Decorate(Handlers.GetSessionSummary)
+  async getSessionSummary(
+    @Req() req: RawBodyRequest<Request>,
+    @Res() res: Response,
+  ): ControllerType<typeof Handlers.GetSessionSummary> {
+    return Handlers.GetSessionSummary.ControllerCall(req, res, async (data) => {
+      return execute_if_authorized(
+        this.authService,
+        req,
+        res,
+        async (_authTkn) => {
+          const result =
+            (await this.sessionService.get_summary_for_session(
+              data.params.sessionId,
+            )) ?? null;
+
+          return result;
+        },
+        async (authTkn) => {
+          const session = await this.sessionService.findOne(
+            data.params.sessionId,
+          );
+
+          const students = session?.students ?? [];
+
+          for (const student of students) {
+            if (student.client.id === authTkn?.user?.userid) {
+              return true;
+            }
+          }
+
+          return false;
+        },
+      );
+    });
+  }
+
   @Decorate(Handlers.GetCalendarPage)
   async getCalendarPage(
     @Req() req: RawBodyRequest<Request>,
