@@ -37,12 +37,14 @@
         {#each value.event_summary as _, i}
             <div class="flex flex-row justify-start items-center gap-x-2">
                 <button onclick={() => remove_item(i)}>❌</button>
-                <select bind:value={value.event_summary[i].student}>
-                    <option value={0}>Everyone</option>
-                    {#each students as student}
-                        <option value={student.id}>{student.name}</option>
-                    {/each}
-                </select>
+                {#if students.length > 1}
+                    <select bind:value={value.event_summary[i].student}>
+                        <option value={0}>Everyone</option>
+                        {#each students as student}
+                            <option value={student.id}>{student.name}</option>
+                        {/each}
+                    </select>
+                {/if}
                 <input
                     type="text"
                     class="border-b w-80"
