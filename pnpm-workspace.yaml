@@ -2,6 +2,7 @@ packages:
   - project/backend
   - project/db
   - project/deployscripts
+  - project/practicetools
   - project/website
 allowBuilds:
   "@parcel/watcher": true
