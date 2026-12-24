@@ -40,6 +40,7 @@ export class InputStream {
 
       if (peeked && fn(peeked)) {
         output += peeked;
+        this.eat_char();
       } else {
         // Either nothing peeked or does not pass lambda
         // Either way stop
