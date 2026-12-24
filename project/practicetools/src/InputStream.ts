@@ -1,4 +1,4 @@
-class InputStream {
+export class InputStream {
   private data: string;
 
   constructor(data: string) {
@@ -21,6 +21,15 @@ class InputStream {
     this.data = this.data.slice(1);
 
     return peeked;
+  }
+
+  eat_str(expected: string): string | null {
+    if (!this.data.startsWith(expected)) {
+      return null;
+    } else {
+      this.data = this.data.slice(expected.length);
+      return expected;
+    }
   }
 
   eat_while(fn: (c: string) => boolean): string {

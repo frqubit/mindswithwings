@@ -21,9 +21,9 @@ CompleteEquationInput {
     }
 }
 
-verify = (
+verify = {
     n == nuser.value and d == duser.value
-)
+}
 
 Practice.Submit[verify] {
     "Submit"
