@@ -6,12 +6,14 @@
         text: string;
         onclick: () => void | Promise<void>;
         clicks?: number;
+        disabled?: boolean;
     }
 
     const {
         onclick,
         class: class_,
         text,
+        disabled = false,
         clicks = 2,
     }: DoubleClickConfirmProps = $props();
 
@@ -34,4 +36,6 @@
     }
 </script>
 
-<button onclick={handle_click} class={class_}>{label}</button>
+<button {disabled} onclick={handle_click} class={class_}>
+    {label}
+</button>

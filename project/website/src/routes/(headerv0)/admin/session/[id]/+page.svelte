@@ -6,6 +6,7 @@
         SessionFetcher,
         FetcherWithDefaultClientSettings,
     } from "#lib/fetchers.ts";
+    import { ClientPromise } from "#lib/utils/promise_utils.ts";
     import type { PageProps } from "./$types";
 
     let { data, params }: PageProps = $props();
@@ -87,36 +88,17 @@
         };
     }
 
-    const DEFAULT_SESSION_NOTE = {
-        subject: "",
-        tutor_plan: [] as string[],
-        event_summary: [] as string[],
-        session_date: data.session?.date || new Date(),
-        session_id: +params.id,
-    };
-
-    const sessionNotesPromise = get_session_notes();
-    let sessionNoteState = $state(DEFAULT_SESSION_NOTE);
-
-    async function save_session_note() {
+    const sessionSummaryPromise = new ClientPromise(async () => {
         const fetcher = FetcherWithDefaultClientSettings(SessionFetcher);
-        const studentId = data.session?.students[0].id;
-        if (!studentId) return;
 
-        const response = await fetcher.AddNoteToSession({
-            body: sessionNoteState,
+        const response = await fetcher.GetSessionSummary({
             params: {
                 sessionId: +params.id,
-                studentId,
             },
         });
 
-        if (response != null) {
-            console.error(response.message);
-        } else {
-            window.location.reload();
-        }
-    }
+        return response;
+    }).else(null);
 </script>
 
 {#if data.session}
@@ -149,8 +131,10 @@
                 onclick={async () => {
                     await get_other_students();
                     adding_student = !adding_student;
-                }}>+</button
+                }}
             >
+                +
+            </button>
         </h2>
         {#each data.session.students as student}
             <div
@@ -158,11 +142,13 @@
             >
                 <button
                     class="bg-red-500 hover:bg-red-400 active:bg-red-500 text-white mr-2 border px-2 font-bold"
-                    onclick={() => remove_student(student.id)}>x</button
+                    onclick={() => remove_student(student.id)}
                 >
-                <a href={`/admin/student/${student.id}`} class="text-blue-700"
-                    >{student.name}</a
-                >
+                    x
+                </button>
+                <a href={`/admin/student/${student.id}`} class="text-blue-700">
+                    {student.name}
+                </a>
             </div>
         {/each}
 
@@ -170,9 +156,9 @@
             <div class="flex flex-row">
                 <select bind:value={selected_student} class="w-[30ch]">
                     {#each other_students_options as other_student}
-                        <option value={other_student[0]}
-                            >{other_student[1]}</option
-                        >
+                        <option value={other_student[0]}>
+                            {other_student[1]}
+                        </option>
                     {/each}
                 </select>
                 <button class="ml-2" onclick={add_student}>Save</button>
@@ -198,8 +184,9 @@
                             <td class="px-8">
                                 <a
                                     href={`/admin/utils/session/${params.id}/remove/${i}`}
-                                    >Remove</a
                                 >
+                                    Remove
+                                </a>
                             </td>
                         </tr>
                     {/each}
@@ -209,16 +196,17 @@
 
         <h2 class="mt-4 mb-2 text-xl font-bold">Notes</h2>
 
-        {#await sessionNotesPromise then sessionNotes}
-            {(sessionNoteState = sessionNotes?.note || DEFAULT_SESSION_NOTE) &&
-                undefined}
-            <SessionNote bind:session_note={sessionNoteState} />
-            <button
-                class="w-full mt-6 bg-green-500 border-2 font-bold active:bg-green-500 hover:bg-green-400"
-                onclick={save_session_note}
-            >
-                Save
-            </button>
+        {#await sessionSummaryPromise.resolver then sessionSummary}
+            {#if sessionSummary}
+                <span>Subject: {sessionSummary.subject}</span>
+                <ul class="mt-2 ml-6 list-disc">
+                    {#each sessionSummary.event_summary as event}
+                        <li>{event}</li>
+                    {/each}
+                </ul>
+            {:else}
+                <span>No session summary available</span>
+            {/if}
         {/await}
     </div>
 {:else}

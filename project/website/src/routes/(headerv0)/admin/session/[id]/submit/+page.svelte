@@ -6,13 +6,25 @@
     } from "#lib/fetchers.ts";
     import { goto } from "$app/navigation";
     import { SessionCompletion } from "#lib/backend/entities/Session.enum.ts";
-    import ListString from "#lib/components/input/ListString.svelte";
+    import SessionSummaryForm from "./SessionSummaryForm.svelte";
+    import type { LatestWebdataSchemaT } from "#lib/backend/utils/webdata_utils.ts";
+    import type { SessionSummaryWebdata } from "#lib/backend/webdata/session_summary.ts";
+    import DoubleClickConfirm from "#lib/components/input/DoubleClickConfirm.svelte";
+    import { C_ALLPRESENT } from "#lib/backend/utils/constants.ts";
 
     let { data }: PageProps = $props();
 
     let variant: SessionCompletion = $state(SessionCompletion.NONE);
 
-    let sessionSummary = $state({
+    let sessionSummary = $state<{
+        _version: 2;
+        subject: string;
+        event_summary: {
+            note: string;
+            student: number;
+        }[];
+    }>({
+        _version: 2,
         subject: "",
         event_summary: [],
     });
@@ -25,7 +37,13 @@
                 id: data.id,
                 variant,
             },
-            body: sessionSummary,
+            body: {
+                ...sessionSummary,
+                event_summary: sessionSummary.event_summary.map((v) => ({
+                    ...v,
+                    student: v.student === 0 ? C_ALLPRESENT : v.student,
+                })),
+            },
         });
 
         goto("/admin/calendar", { replaceState: true });
@@ -53,29 +71,19 @@
         </select>
     </div>
 
-    <div class="flex flex-row justify-start items-start mt-4">
-        <span class="mr-8">Subject</span>
-        <input
-            type="text"
-            class="border-b"
-            bind:value={sessionSummary.subject}
-        />
-    </div>
+    <SessionSummaryForm
+        bind:value={sessionSummary}
+        students={data.session.students}
+    />
 
-    <div class="flex flex-row justify-start items-start mt-4">
-        <span class="mr-8">Event Summary</span>
-        <ListString bind:value={sessionSummary.event_summary} />
-    </div>
-
-    <button
+    <DoubleClickConfirm
         onclick={submit_session}
         disabled={variant == SessionCompletion.NONE ||
             sessionSummary.subject.length == 0 ||
             /^\s+$/.test(sessionSummary.subject) ||
             sessionSummary.event_summary.length == 0 ||
-            sessionSummary.event_summary.findIndex((v) => v == "") != -1}
-        class="bg-blue-700 text-white mt-4 disabled:bg-gray-500 hover:bg-blue-600 active:bg:blue-700"
-    >
-        Submit (summary saves for everyone)
-    </button>
+            sessionSummary.event_summary.findIndex((v) => v.note == "") != -1}
+        class="bg-blue-700 text-white mt-8 disabled:bg-gray-500 hover:bg-blue-600 active:bg:blue-700"
+        text="Submit"
+    />
 </div>

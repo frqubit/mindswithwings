@@ -192,7 +192,12 @@ export const Handlers = {
     params: {
       sessionId: BuiltinSerdeType.number,
     },
-    output: BuiltinSerdeType.nullable(SessionSummaryWebdata.latest_serde),
+    output: BuiltinSerdeType.nullable(
+      BuiltinSerdeType.object({
+        subject: BuiltinSerdeType.string,
+        event_summary: BuiltinSerdeType.array(BuiltinSerdeType.string),
+      }),
+    ),
   }),
 
   GetCalendarPage: new HandlerInfo({

@@ -29,7 +29,7 @@ import {
   execute_if_clientid_in_authtkn,
 } from '@/src/utils/auth_utils';
 import { StudentService } from '../student/Student.service';
-import { C_MYSELF } from '@/src/utils/constants';
+import { C_ALLPRESENT, C_MYSELF } from '@/src/utils/constants';
 
 const MAX_RECURS = 20;
 
@@ -513,13 +513,39 @@ export class SessionController {
         this.authService,
         req,
         res,
-        async (_authTkn) => {
-          const result =
-            (await this.sessionService.get_summary_for_session(
-              data.params.sessionId,
-            )) ?? null;
+        async (authTkn) => {
+          const userid = authTkn?.user?.userid;
 
-          return result;
+          const result = await this.sessionService.get_summary_for_session(
+            data.params.sessionId,
+          );
+
+          if (!result) return null;
+
+          const studentIds = (
+            userid ? await this.studentService.findAllOfClient(userid) : []
+          ).map((v) => v.id);
+
+          return {
+            subject: result.subject,
+            event_summary: result.event_summary
+              .map((v) => {
+                if (
+                  C_ALLPRESENT.matches(v.student) ||
+                  authTkn?.groups.administrator
+                ) {
+                  // Either visible to everyone or admin is asking
+                  return v.note;
+                }
+
+                if (studentIds.indexOf(v.student) !== -1) {
+                  return v.note;
+                } else {
+                  return null;
+                }
+              })
+              .filter((v) => v !== null),
+          };
         },
         async (authTkn) => {
           const session = await this.sessionService.findOne(

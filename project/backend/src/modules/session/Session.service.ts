@@ -36,7 +36,7 @@ import {
   LatestFormat as LatestSessionNoteFormat,
 } from '@/src/webdata/session_note';
 import { SessionSummaryWebdata } from '@/src/webdata/session_summary';
-import { C_ASCENDING, C_DESCENDING } from '@/src/utils/constants';
+import { C_ALLPRESENT, C_ASCENDING, C_DESCENDING } from '@/src/utils/constants';
 import {
   CacheService,
   CacheServiceModule,
@@ -320,7 +320,17 @@ export class SessionService {
       return;
     }
 
-    return output;
+    return {
+      _version: 2,
+      subject: output.subject,
+      event_summary:
+        '_version' in output
+          ? output.event_summary
+          : output.event_summary.map((v) => ({
+              note: v,
+              student: C_ALLPRESENT,
+            })),
+    };
   }
 
   async submit(
