@@ -1,0 +1,30 @@
+!version=1
+
+a = rand(2,10)
+n = rand(1,9)
+d = rand(n + 1, 10)
+
+n2 = a * n
+d2 = a * d
+
+Text { "Simplify if possible." }
+
+CompleteEquationInput {
+    EquationInput.Fraction {
+        %n2%
+        %d2%
+    }
+
+    EquationInput.Fraction {
+        IntInput@nuser
+        IntInput@duser
+    }
+}
+
+verify = (
+    n == nuser.value and d == duser.value
+)
+
+Practice.Submit[verify] {
+    "Submit"
+}
