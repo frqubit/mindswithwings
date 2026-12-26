@@ -29,7 +29,8 @@
   },
   "dependencies": {
     "@sveltejs/adapter-node": "^6.0.6",
-    "dayjs": "^1.11.23"
+    "dayjs": "^1.11.23",
+    "wasmoon": "^1.16.0"
   },
   "imports": {
     "#lib": "./src/lib/index.js",
