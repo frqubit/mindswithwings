@@ -1,8 +1,11 @@
 //////////////////////////////
 // DOCUMENT
+
+import { debug_display, DebugContent } from './utils/debug_utils';
+
 //////////////////////////////
 export class Document {
-  private elements: DocElement[];
+  private elements: DocElement[] = [];
   private submitfield: DocSubmitField | null = null;
 
   // SUBSECTIONS
@@ -27,6 +30,10 @@ export class Document {
     return this._math;
   }
 
+  get submit() {
+    return this._submit;
+  }
+
   paragraph(content: string): DocParagraphEl {
     const newObj = new DocParagraphEl(content);
 
@@ -34,12 +41,21 @@ export class Document {
 
     return newObj;
   }
+
+  debug(): string {
+    return debug_display({
+      elements: this.elements.map((e) => e.debug()),
+      submitfield: this.submitfield?.debug(),
+    });
+  }
 }
 
 //////////////////////////////
 // DOC ELEMENTS
 //////////////////////////////
-class DocElement {}
+abstract class DocElement {
+  abstract debug(): DebugContent;
+}
 
 class DocMathExprEl extends DocElement {
   private expr: DocMathExpr;
@@ -48,6 +64,13 @@ class DocMathExprEl extends DocElement {
     super();
 
     this.expr = expr;
+  }
+
+  debug(): DebugContent {
+    return {
+      type: 'DocMathExprEl',
+      expr: this.expr.debug(),
+    };
   }
 }
 
@@ -58,6 +81,13 @@ class DocParagraphEl extends DocElement {
     super();
 
     this.content = content;
+  }
+
+  debug(): DebugContent {
+    return {
+      type: 'DocParagraphEl',
+      content: this.content,
+    };
   }
 }
 
@@ -128,6 +158,16 @@ class DocMathExpr {
   constructor(parts: DocExprPart[]) {
     this.parts = parts;
   }
+
+  debug(): DebugContent {
+    return this.parts.map((v) => {
+      if (typeof v === 'string') {
+        return v;
+      }
+
+      return v.debug();
+    });
+  }
 }
 
 class DocMathInteger {
@@ -136,12 +176,18 @@ class DocMathInteger {
   constructor(value: number) {
     this.value = value;
   }
+
+  debug(): DebugContent {
+    return {
+      integer: '' + this.value,
+    };
+  }
 }
 
 //////////////////////////////
 // DOC SUBMIT
 //////////////////////////////
-class DocSubmitField extends DocElement {}
+abstract class DocSubmitField extends DocElement {}
 
 class DocumentSubmit {
   private set_submit: (val: DocSubmitField) => void;
@@ -169,6 +215,14 @@ class DocSubmitMultipleChoice extends DocSubmitField {
     this.opt1 = opt1;
     this.opt2 = opt2;
   }
+
+  debug(): DebugContent {
+    return {
+      type: 'DocSubmitMultipleChoice',
+      option1: this.opt1.debug(),
+      option2: this.opt2.debug(),
+    };
+  }
 }
 
 class DocSubmitOption {
@@ -178,5 +232,12 @@ class DocSubmitOption {
   constructor(display: string, correct: boolean) {
     this.display = display;
     this.correct = correct;
+  }
+
+  debug(): DebugContent {
+    return {
+      display: this.display,
+      correct: this.correct.toString(),
+    };
   }
 }

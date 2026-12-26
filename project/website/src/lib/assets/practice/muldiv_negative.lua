@@ -30,7 +30,7 @@ function Generate(document)
         ),
         document.submit.option(
             a * b * -1,
-            true
+            false
         )
     )
 end

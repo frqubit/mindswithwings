@@ -1,6 +1,8 @@
 <script lang="ts">
     import { onMount, onDestroy } from "svelte";
     import type { LuaEngine } from "wasmoon";
+    import { Document } from "#lib/practicetools/document.ts";
+    import luaContent from "#lib/assets/practice/muldiv_negative.lua?raw";
 
     let lua: LuaEngine | undefined;
     let outputs = $state("");
@@ -10,12 +12,14 @@
         const factory = new LuaFactory();
         lua = await factory.createEngine();
 
-        lua.global.set("display", (v: string) => (outputs += v));
+        await lua.doString(luaContent);
 
-        await lua.doString(`
-          display("Hello!")
-          display("This is even more text!")
-        `);
+        const generate: (doc: Document) => void = lua.global.get("Generate");
+
+        const document = new Document();
+        generate(document);
+
+        outputs = document.debug();
     });
 
     onDestroy(() => {
@@ -30,5 +34,5 @@
         text-lg
     "
 >
-    <p>{outputs}</p>
+    <pre>{outputs}</pre>
 </div>
