@@ -3,7 +3,10 @@
     import type { LuaEngine } from "wasmoon";
     import { Document } from "#lib/practicetools/document/index.ts";
     import DocElSwitch from "#lib/practicetools/svelte/Switch.svelte";
-    import luaContent from "#lib/assets/practice/muldiv_negative.lua?raw";
+    import {
+        FetcherWithDefaultClientSettings,
+        PracticeFetcher,
+    } from "#lib/fetchers.ts";
 
     let lua: LuaEngine | undefined;
     let outputs = $state("");
@@ -40,10 +43,14 @@
 
     onMount(async () => {
         const { LuaFactory } = await import("wasmoon");
+
+        const fetcher = FetcherWithDefaultClientSettings(PracticeFetcher);
+        const script = await fetcher.GetPracticeScript({ params: { id: 0 } });
+
         const factory = new LuaFactory();
         lua = await factory.createEngine();
 
-        await lua.doString(luaContent);
+        await lua.doString(script);
 
         create_document();
     });

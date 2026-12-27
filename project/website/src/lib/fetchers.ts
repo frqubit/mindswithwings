@@ -3,11 +3,17 @@ import { DepositFetcher as DepositFetcherInternal } from "./backend/modules/depo
 import { StudentFetcher as StudentFetcherInternal } from "./backend/modules/student/Student.handlers";
 import { ClientFetcher as ClientFetcherInternal } from "./backend/modules/client/Client.handlers";
 import { SessionFetcher as SessionFetcherInternal } from "./backend/modules/session/Session.handlers";
+import { PracticeFetcher as PracticeFetcherInternal } from "./backend/modules/practice/Practice.handlers";
 import { AuthFetcher as AuthFetcherInternal } from "./backend/modules/auth/Auth.handlers";
 export type { FetcherOutput } from "./backend/utils/handler_utils";
 export { send_cookie_fetch } from "./index";
 
-import { BACKEND_DOMAIN, send_cookie_fetch, SIGNIN_URL, WEBSITE_URI } from "#lib";
+import {
+  BACKEND_DOMAIN,
+  send_cookie_fetch,
+  SIGNIN_URL,
+  WEBSITE_URI,
+} from "#lib";
 import { browser } from "$app/env";
 
 const client_redirect: typeof redirect = (code, href) => {
@@ -41,6 +47,14 @@ export const ClientFetcher = (fetch_: typeof fetch, loading_url: URL) =>
 
 export const SessionFetcher = (fetch_: typeof fetch, loading_url: URL) =>
   SessionFetcherInternal({
+    redirect: browser ? client_redirect : redirect,
+    loading_url,
+    fetch: fetch_,
+    domain: BACKEND_DOMAIN,
+  });
+
+export const PracticeFetcher = (fetch_: typeof fetch, loading_url: URL) =>
+  PracticeFetcherInternal({
     redirect: browser ? client_redirect : redirect,
     loading_url,
     fetch: fetch_,

@@ -1,3 +1,5 @@
+-- multiply/divide negative numbers
+
 function Generate(document)
     local a = math.random(2, 10)
     local b = math.random(2, 10)
