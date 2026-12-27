@@ -8,6 +8,8 @@
         PracticeFetcher,
     } from "#lib/fetchers.ts";
 
+    const { id }: { id: number } = $props();
+
     let lua: LuaEngine | undefined;
     let outputs = $state("");
     let document: Document | undefined = $state(undefined);
@@ -45,7 +47,7 @@
         const { LuaFactory } = await import("wasmoon");
 
         const fetcher = FetcherWithDefaultClientSettings(PracticeFetcher);
-        const script = await fetcher.GetPracticeScript({ params: { id: 0 } });
+        const script = await fetcher.GetPracticeScript({ params: { id } });
 
         const factory = new LuaFactory();
         lua = await factory.createEngine();

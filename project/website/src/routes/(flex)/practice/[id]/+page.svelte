@@ -2,6 +2,9 @@
     import Header from "#lib/components/layout/Header.svelte";
     import Footer from "#lib/components/layout/Footer.svelte";
     import PracticeProblem from "./PracticeProblem.svelte";
+    import { page } from "$app/state";
+
+    const practiceId = $derived(+page.params.id);
 </script>
 
 <Header />
@@ -14,5 +17,5 @@
 >
     <p>Simplify.</p>
 </div>-->
-<PracticeProblem />
+<PracticeProblem id={practiceId} />
 <Footer />
