@@ -11,10 +11,27 @@
 
     let correct: boolean | undefined = $state(undefined);
 
+    function create_document() {
+        if (!lua) return;
+
+        const generate: (doc: Document) => void = lua.global.get("Generate");
+
+        document = new Document((info) => {
+            if (correct === undefined) {
+                correct = info.correct;
+            }
+        });
+        generate(document);
+
+        outputs = document.debug();
+    }
+
     $effect(() => {
         if (correct !== undefined) {
             const timer = setTimeout(() => {
-                window.location.reload();
+                create_document();
+
+                correct = undefined;
             }, 1000);
 
             return () => clearTimeout(timer);
@@ -28,16 +45,7 @@
 
         await lua.doString(luaContent);
 
-        const generate: (doc: Document) => void = lua.global.get("Generate");
-
-        document = new Document((info) => {
-            if (correct === undefined) {
-                correct = info.correct;
-            }
-        });
-        generate(document);
-
-        outputs = document.debug();
+        create_document();
     });
 
     onDestroy(() => {
