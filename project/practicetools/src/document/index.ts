@@ -4,7 +4,12 @@
 import { DocumentMath } from './math';
 import { DocumentSubmit } from './submit';
 import { debug_display } from './_utils/debug_utils';
-import { DocElement, DocParagraphEl, DocSubmitField } from './element';
+import {
+  DocElement,
+  DocParagraphEl,
+  DocSubmitField,
+  SubmitInfo,
+} from './element';
 
 //////////////////////////////
 export class Document {
@@ -15,11 +20,12 @@ export class Document {
   private _math: DocumentMath;
   private _submit: DocumentSubmit;
 
-  constructor() {
+  constructor(onsubmit: (info: SubmitInfo) => void) {
     const add_element = (val: DocElement) => this._elements.push(val);
     const set_submitfield = (val: DocSubmitField) => {
       if (this._submitfield === null) {
         this._submitfield = val;
+        this._submitfield.onsubmit(onsubmit);
       } else {
         throw new Error('Submit field already set!');
       }

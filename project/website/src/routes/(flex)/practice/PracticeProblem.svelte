@@ -9,6 +9,18 @@
     let outputs = $state("");
     let document: Document | undefined = $state(undefined);
 
+    let correct: boolean | undefined = $state(undefined);
+
+    $effect(() => {
+        if (correct !== undefined) {
+            const timer = setTimeout(() => {
+                window.location.reload();
+            }, 1000);
+
+            return () => clearTimeout(timer);
+        }
+    });
+
     onMount(async () => {
         const { LuaFactory } = await import("wasmoon");
         const factory = new LuaFactory();
@@ -18,7 +30,11 @@
 
         const generate: (doc: Document) => void = lua.global.get("Generate");
 
-        document = new Document();
+        document = new Document((info) => {
+            if (correct === undefined) {
+                correct = info.correct;
+            }
+        });
         generate(document);
 
         outputs = document.debug();
@@ -43,6 +59,18 @@
 
         <DocElSwitch el={document._submitfield} />
     {/if}
+
+    <span
+        class={`text-lg font-bold ${correct ? "text-green-500" : "text-red-500"}`}
+    >
+        {#if correct !== undefined}
+            {#if correct}
+                YAY YOU GOT IT RIGHT
+            {:else}
+                NAHHH
+            {/if}
+        {/if}
+    </span>
 
     <!-- <pre>{outputs}</pre> -->
 </div>

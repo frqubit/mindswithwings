@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { Component } from "svelte";
-    import { DocSubmitMultipleChoice } from "../../document/submit";
+    import { DocSubmitMultipleChoice } from "../../document/submit/elements/multiplechoice";
     import MultipleChoice from "./_components/MultipleChoice.svelte";
 
     export type Variants = DocSubmitMultipleChoice;

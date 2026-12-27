@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { type DocSubmitMultipleChoice } from "#lib/practicetools/document/submit/index.ts";
+    import { type DocSubmitMultipleChoice } from "#lib/practicetools/document/submit/elements/multiplechoice.ts";
 
     interface DocSubmitMultipleChoiceProp {
         el: DocSubmitMultipleChoice;
@@ -15,12 +15,14 @@
 
 <div class="flex flex-row justify-start items-start">
     <button
-        class="border bg-blue-700 text-white font-bold px-8 py-2 rounded-2xl"
+        class="border bg-blue-700 hover:bg-blue-600 active:bg-blue-700 text-white font-bold px-8 py-2 rounded-2xl"
+        onclick={() => opt1._select()}
     >
         {opt1.display}
     </button>
     <button
-        class="border bg-blue-700 text-white font-bold px-8 py-2 rounded-2xl"
+        class="border bg-blue-700 hover:bg-blue-600 active:bg-blue-700 text-white font-bold px-8 py-2 rounded-2xl"
+        onclick={() => opt2._select()}
     >
         {opt2.display}
     </button>

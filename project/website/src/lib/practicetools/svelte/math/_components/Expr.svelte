@@ -12,7 +12,7 @@
     const { el }: MathExprElProp = $props();
 </script>
 
-<math display="block" class="text-lg ml-8">
+<math display="block" class="text-xl ml-8">
     {#each el._expr._parts as part}
         {#if part instanceof DocMathInteger}
             <mn>{part.value}</mn>
@@ -24,7 +24,7 @@
                 {:else if part === DocMathOp.SUB}
                     -
                 {:else if part === DocMathOp.MUL}
-                    *
+                    &times;
                 {:else}
                     /
                 {/if}
