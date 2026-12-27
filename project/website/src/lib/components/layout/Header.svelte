@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { dev } from '$app/env';
+    import { dev } from "$app/env";
     import { SIGNIN_URL, SIGNOUT_URL } from "#lib";
     import { localUserInfo } from "#lib/utils/user_utils.svelte.js";
     import AdminBe from "../AdminBe.svelte";
@@ -11,7 +11,7 @@
     let hamburgered = $state(false);
 
     onNavigate((navigation) => {
-        if (navigation.shallow && navigation.type === 'goto') return;
+        if (navigation.shallow && navigation.type === "goto") return;
 
         hamburgered = false;
     });
@@ -20,10 +20,7 @@
 <div
     class="w-full px-8 py-3 flex flex-row items-center gap-x-10 relative bg-gray-200"
 >
-    <button
-        class="md:hidden"
-        onclick={() => hamburgered = !hamburgered}
-    >
+    <button class="md:hidden" onclick={() => (hamburgered = !hamburgered)}>
         <img src={Hamburger} class="h-full" alt="hamburger" />
     </button>
     <div
@@ -45,7 +42,7 @@
             <a href="/homepage" class=" font-semibold">Homepage</a>
             <a href="/billing" class=" font-semibold"> Billing </a>
             <a href="/calendar" class=" font-semibold"> Calendar </a>
-            <!-- <a href="/practice" class=" font-semibold"> Practice </a> -->
+            <a href="/calendar" class=" font-semibold"> Practice </a>
         {:then userInfo}
             {#if userInfo.value?.is_administrator && userInfo.value.client == undefined}
                 <a href="/admin" class="text-red-700 font-semibold">
@@ -61,7 +58,7 @@
                 <a href="/billing" class="font-semibold"> Billing </a>
 
                 <a href="/calendar" class=" font-semibold"> Calendar </a>
-                <!-- <a href="/practice" class=" font-semibold"> Practice </a> -->
+                <a href="/practice" class=" font-semibold"> Practice </a>
             {/if}
 
             {#if userInfo.value?.is_administrator || userInfo.value?.is_masquerader}

@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount, onDestroy } from "svelte";
     import type { LuaEngine } from "wasmoon";
-    import { Document } from "#lib/practicetools/document.ts";
+    import { Document } from "#lib/practicetools/document/index.ts";
     import luaContent from "#lib/assets/practice/muldiv_negative.lua?raw";
 
     let lua: LuaEngine | undefined;
