@@ -10,14 +10,14 @@ export enum DocMathOp {
 }
 
 export class DocMathExpr {
-  private parts: DocExprPart[];
+  public _parts: DocExprPart[];
 
   constructor(parts: DocExprPart[]) {
-    this.parts = parts;
+    this._parts = parts;
   }
 
   debug(): DebugContent {
-    return this.parts.map((v) => {
+    return this._parts.map((v) => {
       if (typeof v === 'string') {
         return v;
       }

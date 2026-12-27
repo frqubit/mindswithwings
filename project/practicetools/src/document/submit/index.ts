@@ -17,22 +17,22 @@ export class DocumentSubmit {
   }
 }
 
-class DocSubmitMultipleChoice extends DocSubmitField {
-  private opt1: DocSubmitOption;
-  private opt2: DocSubmitOption;
+export class DocSubmitMultipleChoice extends DocSubmitField {
+  public _opt1: DocSubmitOption;
+  public _opt2: DocSubmitOption;
 
   constructor(opt1: DocSubmitOption, opt2: DocSubmitOption) {
     super();
 
-    this.opt1 = opt1;
-    this.opt2 = opt2;
+    this._opt1 = opt1;
+    this._opt2 = opt2;
   }
 
   debug(): DebugContent {
     return {
       type: 'DocSubmitMultipleChoice',
-      option1: this.opt1.debug(),
-      option2: this.opt2.debug(),
+      option1: this._opt1.debug(),
+      option2: this._opt2.debug(),
     };
   }
 }

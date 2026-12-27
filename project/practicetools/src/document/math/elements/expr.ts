@@ -1,20 +1,20 @@
-import { DocElement } from '../../element';
 import { DocMathExpr } from '../fragments/mathexpr';
 import { type DebugContent } from '../../_utils/debug_utils';
+import { DocMathElement } from '../element';
 
-export class DocMathExprEl extends DocElement {
-  private expr: DocMathExpr;
+export class DocMathExprEl extends DocMathElement {
+  public _expr: DocMathExpr;
 
   constructor(expr: DocMathExpr) {
     super();
 
-    this.expr = expr;
+    this._expr = expr;
   }
 
   debug(): DebugContent {
     return {
       type: 'DocMathExprEl',
-      expr: this.expr.debug(),
+      expr: this._expr.debug(),
     };
   }
 }

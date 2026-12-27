@@ -8,18 +8,18 @@ import { DocElement, DocParagraphEl, DocSubmitField } from './element';
 
 //////////////////////////////
 export class Document {
-  private elements: DocElement[] = [];
-  private submitfield: DocSubmitField | null = null;
+  public _elements: DocElement[] = [];
+  public _submitfield: DocSubmitField | null = null;
 
   // SUBSECTIONS
   private _math: DocumentMath;
   private _submit: DocumentSubmit;
 
   constructor() {
-    const add_element = (val: DocElement) => this.elements.push(val);
+    const add_element = (val: DocElement) => this._elements.push(val);
     const set_submitfield = (val: DocSubmitField) => {
-      if (this.submitfield === null) {
-        this.submitfield = val;
+      if (this._submitfield === null) {
+        this._submitfield = val;
       } else {
         throw new Error('Submit field already set!');
       }
@@ -40,15 +40,15 @@ export class Document {
   paragraph(content: string): DocParagraphEl {
     const newObj = new DocParagraphEl(content);
 
-    this.elements.push(newObj);
+    this._elements.push(newObj);
 
     return newObj;
   }
 
   debug(): string {
     return debug_display({
-      elements: this.elements.map((e) => e.debug()),
-      submitfield: this.submitfield?.debug(),
+      elements: this._elements.map((e) => e.debug()),
+      submitfield: this._submitfield?.debug(),
     });
   }
 }

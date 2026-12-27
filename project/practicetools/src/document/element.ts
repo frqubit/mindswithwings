@@ -1,4 +1,4 @@
-import { DebugContent } from './_utils/debug_utils';
+import { type DebugContent } from './_utils/debug_utils';
 
 export abstract class DocElement {
   abstract debug(): DebugContent;
