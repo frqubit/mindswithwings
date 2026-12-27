@@ -80,6 +80,10 @@ export class StatefulErrorCode<
     };
   }
 
+  get repr(): string {
+    return super.repr.replace('$$', `${this._state}`);
+  }
+
   get state(): SerdeT<T> {
     if (this._state === undefined) {
       throw new Error(
@@ -141,6 +145,10 @@ export function serde_error_code<const E extends readonly ErrorCode<any>[]>(
 ) {
   return gen_serde<E[number]>(
     (v) => {
+      if (typeof v !== 'object' || !(v instanceof ErrorCode)) {
+        return new SerFailure('not an errorcode');
+      }
+
       for (let i = 0; i < codes.length; i++) {
         if (v.code == codes[i].code) {
           if (v instanceof StatefulErrorCode) {
@@ -167,7 +175,6 @@ export function serde_error_code<const E extends readonly ErrorCode<any>[]>(
       if (!idx_match) return new DeFailure('Not an indexed error code');
 
       const idx = +idx_match[1];
-      console.log(idx_match);
       // slice(2) for the !!
       const rest = idx_match[3] ? idx_match[3] : undefined;
 
@@ -218,3 +225,16 @@ export const EC_PASSWORD_POLICY_VIOLATION = new ErrorCode(
   "You can't use this password, pick a different one",
 );
 export const EC_INVALID_EMAIL = new ErrorCode(0x1_f000_0009, 'Invalid email');
+export const EC_CANNOT_SERIALIZE = StatefulErrorCode.for_export(
+  0x1_f000_000a,
+  'Cannot serialize object: $$',
+  BuiltinSerdeType.string,
+);
+
+export const EC_CANNOT_DESERIALIZE = StatefulErrorCode.for_export(
+  0x1_f000_000b,
+  'Cannot deserialize object: $$',
+  BuiltinSerdeType.string,
+);
+
+export const EC_NOT_AUTHORIZED = new ErrorCode(0x1_f000_000c, 'Not authorized');

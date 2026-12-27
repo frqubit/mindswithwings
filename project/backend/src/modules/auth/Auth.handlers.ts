@@ -1,5 +1,5 @@
 import { BuiltinSerdeType } from '../../utils/serde_utils';
-import { HandlerInfo } from '../../utils/handler_utils';
+import { HandlerInfo, HandlerInfo2 } from '../../utils/handler_utils';
 import { FetcherGenerator } from '../../utils/fetcher_utils';
 import { LatestVersion as LatestUserInfoVersion } from '../../webdata/user_info';
 import {
@@ -89,6 +89,13 @@ export const Handlers = {
       password: BuiltinSerdeType.string,
     }),
     output: serde_error_code(...SignInCodes),
+  }),
+
+  SignOut: new HandlerInfo2({
+    dev_key: 'sign_out',
+    call_variant: 'GET',
+    output: BuiltinSerdeType.null,
+    error_codes: [],
   }),
 
   RegisterWithSignupCode: new HandlerInfo({

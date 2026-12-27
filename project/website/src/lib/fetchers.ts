@@ -7,7 +7,7 @@ import { AuthFetcher as AuthFetcherInternal } from "./backend/modules/auth/Auth.
 export type { FetcherOutput } from "./backend/utils/handler_utils";
 export { send_cookie_fetch } from "./index";
 
-import { BACKEND_DOMAIN, send_cookie_fetch, SIGNIN_URL, WEBSITE_URI } from "#lib";
+import { BACKEND_DOMAIN, send_cookie_fetch, WEBSITE_URI } from "#lib";
 import { browser } from "$app/env";
 
 const client_redirect: typeof redirect = (code, href) => {

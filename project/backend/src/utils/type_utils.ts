@@ -87,3 +87,5 @@ export type LastElement<T extends readonly any[]> = T extends readonly [
 ]
   ? Last
   : never;
+
+export type OptionalPromise<T> = T | Promise<T>;

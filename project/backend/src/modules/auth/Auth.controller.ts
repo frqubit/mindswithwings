@@ -264,6 +264,21 @@ export class AuthController {
     );
   }
 
+  @Decorate(Handlers.SignOut)
+  async signOut(
+    @Req() req: RawBodyRequest<Request>,
+    @Res() res: Response,
+  ): ControllerType<typeof Handlers.SignOut> {
+    return await Handlers.SignOut.ControllerCall(req, res, (data) => {
+      data.utils.DeleteCookie(`TAUTHI_${SITE_ENV_NAME}`);
+      data.utils.DeleteCookie(`TAUTHA_${SITE_ENV_NAME}`);
+      data.utils.DeleteCookie(`TAUTHR_${SITE_ENV_NAME}`);
+      data.utils.DeleteCookie(`TAUTH_${SITE_ENV_NAME}`);
+
+      return null;
+    });
+  }
+
   @Decorate(Handlers.SetPassword)
   async setPassword(
     @Req() req: RawBodyRequest<Request>,

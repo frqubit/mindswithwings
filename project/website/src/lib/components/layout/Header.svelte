@@ -1,29 +1,42 @@
 <script lang="ts">
-    import { dev } from '$app/env';
-    import { SIGNIN_URL, SIGNOUT_URL } from "#lib";
     import { localUserInfo } from "#lib/utils/user_utils.svelte.js";
     import AdminBe from "../AdminBe.svelte";
     import Hamburger from "#lib/assets/hamburger.svg";
-    import { onNavigate } from "$app/navigation";
+    import { goto, onNavigate } from "$app/navigation";
+    import {
+        AuthFetcher,
+        FetcherWithDefaultClientSettings,
+    } from "#lib/fetchers.ts";
 
     let userInfo = localUserInfo();
 
     let hamburgered = $state(false);
 
     onNavigate((navigation) => {
-        if (navigation.shallow && navigation.type === 'goto') return;
+        if (navigation.shallow && navigation.type === "goto") return;
 
         hamburgered = false;
     });
+
+    async function sign_out() {
+        const fetcher = FetcherWithDefaultClientSettings(AuthFetcher);
+
+        const result = await fetcher.SignOut({});
+
+        if (!result) {
+            goto("/", {
+                refreshAll: true,
+            });
+        } else {
+            console.error(result.repr);
+        }
+    }
 </script>
 
 <div
     class="w-full px-8 py-3 flex flex-row items-center gap-x-10 relative bg-gray-200"
 >
-    <button
-        class="md:hidden"
-        onclick={() => hamburgered = !hamburgered}
-    >
+    <button class="md:hidden" onclick={() => (hamburgered = !hamburgered)}>
         <img src={Hamburger} class="h-full" alt="hamburger" />
     </button>
     <div
@@ -82,6 +95,8 @@
                 </span>
             {/if}
         {/await}
-        <a href={SIGNOUT_URL} class={`font-bold`}>Sign out</a>
+        <button onclick={sign_out} class="font-bold cursor-pointer">
+            Sign out
+        </button>
     </div>
 </div>

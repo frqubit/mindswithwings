@@ -1,10 +1,24 @@
 import { type RawBodyRequest } from '@nestjs/common';
-import { DeFailure, Serde, SerdeT, SerFailure } from './serde_utils';
-import { OptionalIfUndefined } from './type_utils';
+import {
+  BuiltinSerdeType,
+  DeFailure,
+  Serde,
+  SerdeT,
+  SerFailure,
+} from './serde_utils';
+import { OptionalIfUndefined, OptionalPromise } from './type_utils';
 import { Fetcher } from './fetcher_utils';
 import { type Request, type Response } from 'express';
 import { COOKIE_DOMAIN, SITE_ENV } from '../config';
 import { AuthProblem, AuthProblemCode } from './auth_utils';
+import {
+  EC_CANNOT_DESERIALIZE,
+  EC_CANNOT_SERIALIZE,
+  EC_INTERNAL_ERROR,
+  EC_NOT_AUTHORIZED,
+  ErrorCode,
+  serde_error_code,
+} from './errorcode';
 
 type CallVariant<I extends Serde<any> | undefined> =
   'GET' | 'DELETE' | 'PATCH' | EnsureMethodBodyIsDefined<I>;
@@ -126,6 +140,14 @@ export class HandlerInfo<
       SetCookie: (input) => {
         cookies.push(input);
       },
+      DeleteCookie: (name) => {
+        cookies.push({
+          name,
+          value: '',
+          expires: new Date(),
+          delete: true,
+        });
+      },
     };
 
     if (this._input_type === undefined) {
@@ -153,11 +175,15 @@ export class HandlerInfo<
       const out = res.status(200).setHeader('Content-Type', 'text/plain');
 
       for (const cookieData of cookies) {
-        out.cookie(cookieData.name, cookieData.value, {
-          expires: cookieData.expires,
-          path: '/',
-          domain: COOKIE_DOMAIN,
-        });
+        if (cookieData.delete) {
+          out.clearCookie(cookieData.name);
+        } else {
+          out.cookie(cookieData.name, cookieData.value, {
+            expires: cookieData.expires,
+            path: '/',
+            domain: COOKIE_DOMAIN,
+          });
+        }
       }
 
       return out.send(Buffer.from(serresp));
@@ -188,11 +214,15 @@ export class HandlerInfo<
       const out = res.status(200).setHeader('Content-Type', 'text/plain');
 
       for (const cookieData of cookies) {
-        out.cookie(cookieData.name, cookieData.value, {
-          expires: cookieData.expires,
-          path: '/',
-          domain: COOKIE_DOMAIN,
-        });
+        if (cookieData.delete) {
+          out.clearCookie(cookieData.name);
+        } else {
+          out.cookie(cookieData.name, cookieData.value, {
+            expires: cookieData.expires,
+            path: '/',
+            domain: COOKIE_DOMAIN,
+          });
+        }
       }
 
       return out.send(Buffer.from(serresp));
@@ -293,6 +323,314 @@ export class HandlerInfo<
   }
 }
 
+export type HandlerInfo2Construct<
+  I extends Serde<any> | undefined,
+  O extends Serde<any>,
+  P extends Params | undefined,
+  EC extends ErrorCode<any>[],
+> = {
+  dev_key: string;
+  params?: P;
+  call_variant: CallVariant<I>;
+  output: O;
+  error_codes: EC;
+};
+
+export const CONSIDER_HANDLER2_ERRS = [
+  EC_INTERNAL_ERROR,
+  EC_NOT_AUTHORIZED,
+  EC_CANNOT_SERIALIZE.__instanceof(),
+  EC_CANNOT_DESERIALIZE.__instanceof(),
+];
+
+export class HandlerInfo2<
+  I extends Serde<any> | undefined,
+  O extends Serde<any>,
+  P extends Params | undefined,
+  EC extends ErrorCode<any>[],
+> extends HandlerInfo<
+  I,
+  Serde<SerdeT<O> | EC[number] | (typeof CONSIDER_HANDLER2_ERRS)[number]>,
+  P
+> {
+  public readonly error_codes: EC;
+
+  private _serialized_internalerror: string;
+
+  public constructor(data: HandlerInfo2Construct<I, O, P, EC>) {
+    super({
+      ...data,
+      output: BuiltinSerdeType.a_or_b(
+        serde_error_code(...data.error_codes, ...CONSIDER_HANDLER2_ERRS),
+        data.output,
+      ),
+    });
+
+    this.error_codes = data.error_codes;
+    const serialized_internalerror = this.output.ser(EC_INTERNAL_ERROR);
+
+    if (serialized_internalerror instanceof SerFailure) {
+      throw new Error(
+        'Cannot serailzie EC_INTERNAL_ERROR for setup for handler: ' +
+          serialized_internalerror.reason,
+      );
+    }
+
+    this._serialized_internalerror = serialized_internalerror;
+  }
+
+  public async ControllerCall(
+    req: RawBodyRequest<Request>,
+    res: Response,
+    f: (
+      data: ControllerCallData<I, P>,
+    ) => OptionalPromise<SerdeT<O> | EC[number] | AuthProblem>,
+  ): Promise<Response> {
+    try {
+      const params =
+        this.params === undefined
+          ? undefined
+          : (Object.fromEntries(
+              Object.entries(
+                req.params as RequestParams<typeof this.params>,
+              ).map(([k, v]) => [k, this.params![k].de(v)]),
+            ) as ParamsT<typeof this.params>);
+
+      const cookies: ControllerSetCookieInput[] = [];
+
+      const utils: ControllerCallUtils = {
+        SetCookie: (input) => {
+          cookies.push(input);
+        },
+        DeleteCookie: (name) => {
+          cookies.push({
+            name,
+            value: '',
+            expires: new Date(),
+            delete: true,
+          });
+        },
+      };
+
+      if (this._input_type === undefined) {
+        const result = await f({
+          params,
+          body: undefined,
+          utils,
+        } as ControllerCallData<I, P>);
+
+        if (result instanceof AuthProblem) {
+          if (result.code == AuthProblemCode.NOT_SIGNED_IN) {
+            return res.status(403).send('signin');
+          } else if (result.code == AuthProblemCode.TOKENS_EXPIRED) {
+            return res.status(403).send('refresh');
+          } else {
+            return res.status(403).send();
+          }
+        }
+
+        const serresp = this.output.ser(result);
+
+        if (serresp instanceof SerFailure) {
+          let serialized_error = this.output.ser(
+            EC_CANNOT_SERIALIZE.gen(serresp.reason),
+          );
+
+          if (serialized_error instanceof SerFailure) {
+            serialized_error = this._serialized_internalerror;
+          }
+
+          return res
+            .status(500)
+            .setHeader('Content-Type', 'text/plain')
+            .send(Buffer.from(serialized_error));
+        }
+
+        const out = res.status(200).setHeader('Content-Type', 'text/plain');
+
+        for (const cookieData of cookies) {
+          if (cookieData.delete) {
+            out.clearCookie(cookieData.name);
+          } else {
+            out.cookie(cookieData.name, cookieData.value, {
+              expires: cookieData.expires,
+              path: '/',
+              domain: COOKIE_DOMAIN,
+            });
+          }
+        }
+
+        return out.send(Buffer.from(serresp));
+      } else {
+        const rawBodyString = req.rawBody!.toString('utf8');
+        const result = await f({
+          params,
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+          body: this._input_type.de(rawBodyString),
+          utils,
+        } as ControllerCallData<I, P>);
+
+        if (result instanceof AuthProblem) {
+          if (result.code == AuthProblemCode.NOT_SIGNED_IN) {
+            return res.status(403).send('signin');
+          } else if (result.code == AuthProblemCode.TOKENS_EXPIRED) {
+            return res.status(403).send('refresh');
+          } else {
+            return res.status(403).send();
+          }
+        }
+
+        const serresp = this.output.ser(result);
+
+        if (serresp instanceof SerFailure) {
+          let serialized_error = this.output.ser(
+            EC_CANNOT_SERIALIZE.gen(serresp.reason),
+          );
+
+          if (serialized_error instanceof SerFailure) {
+            serialized_error = this._serialized_internalerror;
+          }
+
+          return res
+            .status(500)
+            .setHeader('Content-Type', 'text/plain')
+            .send(Buffer.from(serialized_error));
+        }
+
+        const out = res.status(200).setHeader('Content-Type', 'text/plain');
+
+        for (const cookieData of cookies) {
+          if (cookieData.delete) {
+            out.clearCookie(cookieData.name);
+          } else {
+            out.cookie(cookieData.name, cookieData.value, {
+              expires: cookieData.expires,
+              path: '/',
+              domain: COOKIE_DOMAIN,
+            });
+          }
+        }
+
+        return out.send(Buffer.from(serresp));
+      }
+    } catch (e) {
+      console.error(e);
+
+      return res
+        .status(500)
+        .setHeader('Content-Type', 'text/plain')
+        .send(Buffer.from(this._serialized_internalerror));
+    }
+  }
+
+  public FetcherFn(
+    f: Fetcher,
+  ): FetcherFnFromHandlerGenerics<
+    I,
+    Serde<SerdeT<O> | EC[number] | (typeof CONSIDER_HANDLER2_ERRS)[number]>,
+    P
+  > {
+    if (
+      this.call_variant === 'GET' ||
+      this.call_variant === 'DELETE' ||
+      this.call_variant === 'PATCH'
+    ) {
+      const ensured_method = this.call_variant;
+
+      return async (data: OptionalIfUndefined<FetcherData<I, P>>) => {
+        // TODO this is tacky obviously, make it detect params type
+        // @ts-expect-error for now
+        const path = `${f.path}/${this.parameterized_path(data.params)}`;
+
+        const resp = await f.fetch(new URL(path, f.domain), {
+          method: ensured_method,
+        });
+
+        if (resp.status == 403) {
+          const body = await resp.text();
+
+          if (body == 'refresh') {
+            // eslint-disable-next-line @typescript-eslint/only-throw-error
+            throw f.redirect(
+              307,
+              new URL(
+                `/auth/refresh?state=${f.loading_url_state}`,
+                SITE_ENV.backend_domain,
+              ).toString(),
+            );
+          } else if (body == 'signin') {
+            // eslint-disable-next-line @typescript-eslint/only-throw-error
+            throw f.redirect(307, f.signin_url());
+          } else {
+            return EC_NOT_AUTHORIZED;
+          }
+        }
+
+        return resp.text().then((res) => {
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+          const resD:
+            | SerdeT<O>
+            | EC[number]
+            | (typeof CONSIDER_HANDLER2_ERRS)[number]
+            | DeFailure = this.output.de(res);
+          if (resD instanceof DeFailure)
+            return EC_CANNOT_DESERIALIZE.gen(resD.reason);
+          return resD;
+        });
+      };
+    } else {
+      const ensured_serde = this.call_variant;
+
+      return async (
+        data: OptionalIfUndefined<FetcherData<typeof ensured_serde, P>>,
+      ) => {
+        // TODO this is tacky obviously, make it detect params type
+        // @ts-expect-error for now
+        const path = `${f.path}/${this.parameterized_path(data.params)}`;
+
+        const resp = await f.fetch(new URL(path, f.domain), {
+          method: 'POST',
+          // TODO this is tacky obviously, make it detect body type
+          // @ts-expect-error for now
+          body: ensured_serde.ser(data.body),
+        });
+
+        if (resp.status == 403) {
+          const body = await resp.text();
+
+          if (body == 'refresh') {
+            // eslint-disable-next-line @typescript-eslint/only-throw-error
+            throw f.redirect(
+              307,
+              new URL(
+                `/auth/refresh?state=${f.loading_url_state}`,
+                SITE_ENV.backend_domain,
+              ).toString(),
+            );
+          } else if (body == 'signin') {
+            // eslint-disable-next-line @typescript-eslint/only-throw-error
+            throw f.redirect(307, f.signin_url());
+          } else {
+            return EC_NOT_AUTHORIZED;
+          }
+        }
+
+        return resp.text().then((res) => {
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+          const resD:
+            | SerdeT<O>
+            | EC[number]
+            | (typeof CONSIDER_HANDLER2_ERRS)[number]
+            | DeFailure = this.output.de(res);
+          if (resD instanceof DeFailure)
+            return EC_CANNOT_DESERIALIZE.gen(resD.reason);
+          return resD;
+        });
+      };
+    }
+  }
+}
+
 export type OutputOfHandler<H extends HandlerInfo<any, any, any>> =
   H extends HandlerInfo<any, infer O, any> ? SerdeT<O> : never;
 
@@ -334,9 +672,11 @@ type EnsureMethodBodyIsDefined<M extends Serde<any> | undefined> =
 
 export interface ControllerCallUtils {
   SetCookie: (input: ControllerSetCookieInput) => void;
+  DeleteCookie: (name: string) => void;
 }
 interface ControllerSetCookieInput {
   name: string;
   value: string;
   expires: Date;
+  delete?: boolean;
 }
