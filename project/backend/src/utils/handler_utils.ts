@@ -176,7 +176,10 @@ export class HandlerInfo<
 
       for (const cookieData of cookies) {
         if (cookieData.delete) {
-          out.clearCookie(cookieData.name);
+          out.clearCookie(cookieData.name, {
+            path: '/',
+            domain: COOKIE_DOMAIN,
+          });
         } else {
           out.cookie(cookieData.name, cookieData.value, {
             expires: cookieData.expires,
@@ -215,7 +218,10 @@ export class HandlerInfo<
 
       for (const cookieData of cookies) {
         if (cookieData.delete) {
-          out.clearCookie(cookieData.name);
+          out.clearCookie(cookieData.name, {
+            path: '/',
+            domain: COOKIE_DOMAIN,
+          });
         } else {
           out.cookie(cookieData.name, cookieData.value, {
             expires: cookieData.expires,
@@ -450,7 +456,10 @@ export class HandlerInfo2<
 
         for (const cookieData of cookies) {
           if (cookieData.delete) {
-            out.clearCookie(cookieData.name);
+            out.clearCookie(cookieData.name, {
+              path: '/',
+              domain: COOKIE_DOMAIN,
+            });
           } else {
             out.cookie(cookieData.name, cookieData.value, {
               expires: cookieData.expires,
@@ -501,7 +510,10 @@ export class HandlerInfo2<
 
         for (const cookieData of cookies) {
           if (cookieData.delete) {
-            out.clearCookie(cookieData.name);
+            out.clearCookie(cookieData.name, {
+              path: '/',
+              domain: COOKIE_DOMAIN,
+            });
           } else {
             out.cookie(cookieData.name, cookieData.value, {
               expires: cookieData.expires,
